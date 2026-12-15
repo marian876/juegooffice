@@ -541,10 +541,6 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 html.con-3d .solo-2d{display:none!important;}
 html:not(.con-3d) .solo-3d{display:none!important;}
 .c3d-hud{position:absolute;inset:0;pointer-events:none;font-family:'Nunito',sans-serif;}
-.c3d-objetivo{position:absolute;top:60px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 220px);
-  background:rgba(255,255,255,.92);color:#263238;padding:8px 16px 8px 10px;border-radius:999px;font-weight:900;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.18);}
-.c3d-objetivo-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.c3d-flecha{width:28px;height:28px;flex:none;border-radius:50%;background:#ff9100;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;}
 .c3d-mira{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35);}
 .c3d-aviso{position:absolute;left:50%;bottom:26px;transform:translate(-50%,12px);opacity:0;transition:all .2s;text-align:center;
   background:rgba(255,255,255,.95);color:#263238;padding:12px 22px;border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.22);max-width:min(520px,calc(100% - 40px));}
@@ -561,10 +557,22 @@ html:not(.con-3d) .solo-3d{display:none!important;}
 .c3d-clic.on{opacity:1;}
 .c3d-fundido{position:absolute;inset:0;background:#fffaf2;opacity:0;pointer-events:none;transition:opacity .28s;}
 .c3d-fundido.on{opacity:1;}
-.c3d-minimapa{position:absolute;top:12px;right:12px;width:130px;height:130px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.25));}
-.c3d-botones{position:absolute;top:150px;right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto;}
+.c3d-minimapa{position:absolute;top:12px;right:12px;width:160px;height:160px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.25));pointer-events:auto;cursor:zoom-in;transition:width .2s,height .2s;}
+.c3d-minimapa.grande{width:min(320px,calc(100% - 24px));height:min(320px,calc(100% - 24px));cursor:zoom-out;}
+.c3d-botones{position:absolute;top:184px;right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto;}
 .c3d-btn{border:none;border-radius:999px;background:rgba(255,255,255,.92);color:#263238;font:900 13px 'Nunito',sans-serif;padding:8px 14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2);}
 .c3d-btn:hover{background:#fff;}
+.c3d-hud.mapa-grande .c3d-botones{display:none;}
+.c3d-bit{position:absolute;left:16px;bottom:16px;width:min(380px,calc(100% - 32px));background:rgba(255,255,255,.97);color:#263238;
+  border-radius:20px;padding:14px 16px 12px;box-shadow:0 14px 34px rgba(0,0,0,.3);pointer-events:auto;display:none;border:3px solid #4fc3f7;}
+.c3d-bit.on{display:block;}
+.c3d-bit-cara{position:absolute;top:-22px;left:16px;width:40px;height:40px;border-radius:50%;background:#e1f5fe;border:3px solid #4fc3f7;
+  display:flex;align-items:center;justify-content:center;font-size:22px;}
+.c3d-bit-cerrar{position:absolute;top:6px;right:8px;border:none;background:none;font-size:16px;color:#78909c;cursor:pointer;padding:4px 6px;}
+.c3d-bit-texto{font-weight:800;font-size:14px;line-height:1.4;margin:8px 22px 10px 0;}
+.c3d-bit-opciones{display:flex;flex-direction:column;gap:6px;}
+.c3d-bit-op{text-align:left;border:none;border-radius:12px;background:#eef7fd;color:#1565c0;font:800 13px 'Nunito',sans-serif;padding:8px 12px;cursor:pointer;}
+.c3d-bit-op:hover{background:#d6eefc;}
 .c3d-joy{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.25);border:3px solid rgba(255,255,255,.7);display:none;pointer-events:none;}
 .c3d-joy.on{display:block;}
 .c3d-perilla{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.9);}
@@ -576,9 +584,10 @@ html:not(.con-3d) .solo-3d{display:none!important;}
 .c3d-saliendo .c3d-canvas{transition:filter .4s;filter:brightness(1.6) blur(2px);}
 @media (max-width:640px){
   .centro3d{height:calc(100vh - 210px);min-height:380px;border-radius:16px;}
-  .c3d-minimapa{width:92px;height:92px;}
-  .c3d-botones{top:110px;}
-  .c3d-objetivo{top:92px;left:12px;transform:none;max-width:calc(100% - 120px);font-size:12px;}
+  .c3d-minimapa{width:104px;height:104px;}
+  .c3d-minimapa.grande{width:min(260px,calc(100% - 24px));height:min(260px,calc(100% - 24px));}
+  .c3d-botones{top:126px;}
+  .c3d-bit{left:10px;right:10px;width:auto;bottom:10px;}
   .c3d-lugar{max-width:calc(100% - 120px);}
   .c3d-lugar-txt{font-size:12px;}
 }
@@ -829,6 +838,19 @@ html:not(.con-3d) .solo-3d{display:none!important;}
 $hechasQ = $pdo->prepare("SELECT COUNT(*) FROM eq_progreso WHERE alumno_id=? AND completado=1");
 $hechasQ->execute([(int)($alumno['id'] ?? 0)]);
 $todosLogros = db()->query("SELECT * FROM eq_logros WHERE activo=1 ORDER BY xp_bonus")->fetchAll();
+// Juegos del parque: enlaces en parque.json (solo https:// o rutas del propio sitio)
+$parqueJuegos = [];
+$parqueCfg = json_decode((string)@file_get_contents(__DIR__ . '/parque.json'), true);
+foreach ((array)($parqueCfg['juegos'] ?? []) as $j) {
+    if (!is_array($j) || !preg_match('/^[a-z0-9_-]{1,30}$/', (string)($j['id'] ?? ''))) continue;
+    $url = trim((string)($j['url'] ?? ''));
+    $urlOk = $url === '' || preg_match('#^https://[^\s"<>]+$#i', $url) || preg_match('#^(?!//)[A-Za-z0-9_./?=&%-]+$#', $url);
+    $parqueJuegos[] = [
+        'id' => $j['id'],
+        'nombre' => mb_substr((string)($j['nombre'] ?? $j['id']), 0, 40),
+        'url' => $urlOk ? $url : '',
+    ];
+}
 ?>
 <script type="application/json" id="centro3d-datos"><?= json_encode([
     'temas' => mundo_ciudad($pdo, $alumno, $temasAlumno, $cursoTieneTemasConfigurados, (bool)$modoPrueba),
@@ -843,6 +865,7 @@ $todosLogros = db()->query("SELECT * FROM eq_logros WHERE activo=1 ORDER BY xp_b
         'obtenido' => in_array($lg['clave'], $misLogroIds, true),
     ], $todosLogros),
     'alumnoId' => (int)($alumno['id'] ?? 0),
+    'parque' => $parqueJuegos,
     'csrf' => csrf_token(),
     'modoPrueba' => (bool)$modoPrueba,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>

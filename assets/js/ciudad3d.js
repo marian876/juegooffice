@@ -122,7 +122,13 @@ function iniciar(raiz, datos) {
       if (ctx.measureText(prueba).width > anchoMax && actual) { lineas.push(actual); actual = p; } else { actual = prueba; }
     });
     if (actual) lineas.push(actual);
-    if (lineas.length > maxLineas) { lineas.length = maxLineas; lineas[maxLineas - 1] = lineas[maxLineas - 1].replace(/\s*\S*$/, '') + '…'; }
+    if (lineas.length > maxLineas) {
+      // La última línea junta lo que sobra y se recorta letra por letra hasta que entre con «…»
+      let ultima = lineas.slice(maxLineas - 1).join(' ');
+      while (ultima.length > 1 && ctx.measureText(ultima + '…').width > anchoMax) ultima = ultima.slice(0, -1);
+      lineas.length = maxLineas;
+      lineas[maxLineas - 1] = ultima.trimEnd() + '…';
+    }
     return lineas;
   }
   const FUENTE = '"Nunito","Segoe UI",system-ui,sans-serif';
@@ -315,6 +321,47 @@ function iniciar(raiz, datos) {
     solido(x - (horiz ? 1 : 0.35), z - (horiz ? 0.35 : 1), x + (horiz ? 1 : 0.35), z + (horiz ? 0.35 : 1));
   }
 
+  // Puerta corrediza automática: marco (jambas + dintel), fondo que se ve al abrir
+  // y dos hojas de vidrio que se corren hacia los costados. Local: +z mira hacia afuera.
+  const texInteriorLuz = texturaCanvas(256, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#fff3c4'); g.addColorStop(0.7, '#ffe0a3'); g.addColorStop(1, '#f3c98b');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const r = ctx.createRadialGradient(w / 2, h * 0.35, 4, w / 2, h * 0.35, w * 0.6);
+    r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = r; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(120,80,40,0.25)'; ctx.fillRect(0, h * 0.8, w, 3);
+    ctx.fillStyle = '#66bb6a'; ctx.beginPath(); ctx.arc(w * 0.18, h * 0.66, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff7043'; ctx.fillRect(w * 0.13, h * 0.7, 26, 30);
+  });
+  function puertaCorrediza(g, colorMarco, colorVidrio, emisivo, fondoMat) {
+    const ANCHO = 2.6, ALTO = 3.0;
+    caja(0.45, ALTO + 0.6, 0.6, 0.12, colorMarco, -(ANCHO / 2 + 0.22), (ALTO + 0.6) / 2, 0.12, g);
+    caja(0.45, ALTO + 0.6, 0.6, 0.12, colorMarco, ANCHO / 2 + 0.22, (ALTO + 0.6) / 2, 0.12, g);
+    caja(ANCHO + 0.9, 0.6, 0.6, 0.12, colorMarco, 0, ALTO + 0.3, 0.12, g);
+    const fondo = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO, ALTO), fondoMat);
+    fondo.position.set(0, ALTO / 2, 0.2);
+    g.add(fondo);
+    const matHoja = new THREE.MeshStandardMaterial({ color: colorVidrio, emissive: emisivo, emissiveIntensity: 0.35, transparent: true, opacity: 0.78, roughness: 0.1 });
+    const hojas = [-1, 1].map((lado) => {
+      const h = new THREE.Group();
+      const vidrio = new THREE.Mesh(geoCaja(ANCHO / 2 - 0.02, ALTO - 0.05, 0.07, 0.02), matHoja);
+      h.add(vidrio);
+      const borde = new THREE.Mesh(geoCaja(0.07, ALTO - 0.05, 0.1, 0.02), mat('#ffffff'));
+      borde.position.x = -lado * (ANCHO / 4 - 0.04);
+      h.add(borde);
+      h.position.set(lado * ANCHO / 4, ALTO / 2, 0.3);
+      g.add(h);
+      return h;
+    });
+    return { hojas, base: ANCHO / 4, recorrido: ANCHO / 2 - 0.1, abierto: 0 };
+  }
+  function moverPuerta(pc, objetivo, dt) {
+    pc.abierto += (objetivo - pc.abierto) * Math.min(1, dt * 5);
+    pc.hojas[0].position.x = -(pc.base + pc.abierto * pc.recorrido);
+    pc.hojas[1].position.x = pc.base + pc.abierto * pc.recorrido;
+  }
+
   // Fusiona lo que no se mueve (mismo material compartido) en pocas mallas: menos llamadas de dibujo.
   function fusionar(escena, animados) {
     const compartidos = new Set(cacheMat.values());
@@ -468,22 +515,33 @@ function iniciar(raiz, datos) {
     sillon(12.8, 2.6, -Math.PI / 2, '#7e57c2');
     sillon(-12.8, 2.6, Math.PI / 2, '#26a69a');
 
+    // Tablero de pendientes del edificio (en la recepción, mirando a quien entra)
+    {
+      const filas = [];
+      unidades.forEach((u) => (u.lecciones || []).forEach((l) => {
+        if (l.estado === 'disponible') filas.push({ icono: l.icono || '💻', titulo: l.titulo, detalle: 'Sala: ' + u.titulo, n: 0 });
+      }));
+      tableroPendientes(puntos, -3.9, 3.0, 0.65, 3.4, 2.3, '📋 Pendientes en este edificio', filas,
+        '🎉 ¡Ya hiciste todo lo disponible acá! Volvé a la ciudad por la puerta verde.');
+    }
     // Puerta de salida a la ciudad (pared de la recepción)
     const puerta = new THREE.Group();
-    caja(3.0, 3.3, 0.3, 0.12, '#ff8a5b', 0, 1.65, 0, puerta);
-    caja(2.4, 2.9, 0.12, 0.08, '#b3e5fc', 0, 1.45, 0.12, puerta, { emissive: '#81d4fa', emissiveIntensity: 0.6 });
-    caja(0.08, 2.9, 0.16, 0.03, '#ffffff', 0, 1.45, 0.14, puerta);
+    const corrediza = puertaCorrediza(puerta, '#66bb6a', '#b3e5fc', '#81d4fa', matVentana);
+    corrediza.hojas.forEach((h) => animados.add(h));
     cartel(2.8, 0.6, (ctx, w, h) => {
       ctx.fillStyle = '#2e7d32'; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `900 ${h * 0.42}px ${FUENTE}`; ctx.fillText('🏙️ Salida a la ciudad', w / 2, h / 2);
-    }, 0, 3.75, 0.1, 0, puerta);
-    puerta.position.set(0, 0, zIni - 0.25); puerta.rotation.y = Math.PI;
+    }, 0, 4.0, 0.45, 0, puerta);
+    puerta.position.set(0, 0, zIni - 0.15); puerta.rotation.y = Math.PI;
     escena.add(puerta);
     const salida = {
       tipo: 'salida', titulo: 'Salida a la ciudad', estado: 'puerta',
       uso: new THREE.Vector3(0, 0, zIni - 1.6), frente: new THREE.Vector3(0, 0, -1), area: null, entrada: null, alcance: 2.0,
       accion: () => irA('ciudad', { desdeTema: tema.id }),
+      // Se abre sola al acercarse; se sale cruzando el umbral
+      corrediza, centro: new THREE.Vector2(0, zIni - 0.15),
+      cruzando: (pos) => Math.abs(pos.x) < 1.15 && pos.z > zIni - 0.8,
     };
     puntos.push(salida);
 
@@ -625,7 +683,7 @@ function iniciar(raiz, datos) {
       pasillo: ANCHO_PASILLO / 2, escalaMapa: 2.2,
       inicio: { x: 0, z: 8, yaw: 0 },
       mapa: [{ x1: -ANCHO_PASILLO / 2, z1: zIni, x2: ANCHO_PASILLO / 2, z2: zFin, color: '#9fd8d3' }]
-        .concat(salas.map((s) => ({ x1: Math.min(s.xIn, s.xOut), z1: s.zA, x2: Math.max(s.xIn, s.xOut), z2: s.zB, color: s.barrera ? 'rgba(239,83,80,0.35)' : s.color + '88' }))),
+        .concat(salas.map((s) => ({ x1: Math.min(s.xIn, s.xOut), z1: s.zA, x2: Math.max(s.xIn, s.xOut), z2: s.zB, color: s.barrera ? 'rgba(239,83,80,0.35)' : s.color + '88', etiqueta: (s.barrera ? '🔒' : (s.u.icono || '📦')) + ' ' + s.u.titulo }))),
       area(pos) {
         if (Math.abs(pos.x) <= ANCHO_PASILLO / 2) return null;
         const s = salas.find((sa) => pos.z <= sa.zA && pos.z >= sa.zB && Math.sign(pos.x) === sa.lado);
@@ -757,6 +815,72 @@ function iniciar(raiz, datos) {
     });
   }
 
+  // Tablero «tareas pendientes»: filas {icono, titulo, detalle, n}
+  function dibujarPendientes(ctx, w, h, titulo, filas, vacio) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#fff8e1'); g.addColorStop(1, '#ffe0b2');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ff9100'; ctx.fillRect(0, 0, w, h * 0.17);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${h * 0.085}px ${FUENTE}`;
+    ctx.fillText(titulo, w / 2, h * 0.09);
+    if (!filas.length) {
+      ctx.fillStyle = '#5d4037';
+      ctx.font = `900 ${h * 0.075}px ${FUENTE}`;
+      envolver(ctx, vacio, w * 0.85, 2).forEach((l, i, arr) => ctx.fillText(l, w / 2, h * (0.55 + (i - (arr.length - 1) / 2) * 0.1)));
+      return;
+    }
+    const max = 4, visibles = filas.slice(0, max);
+    const y0 = h * 0.2, alto = (h * 0.74) / max;
+    visibles.forEach((f, i) => {
+      const y = y0 + i * alto, cy = y + alto / 2;
+      redondeado(ctx, w * 0.03, y + alto * 0.07, w * 0.94, alto * 0.86, alto * 0.2);
+      ctx.fillStyle = i === 0 ? 'rgba(255,145,0,0.22)' : 'rgba(255,255,255,0.75)'; ctx.fill();
+      if (i === 0) { ctx.lineWidth = 4; ctx.strokeStyle = '#ff9100'; ctx.stroke(); }
+      ctx.textAlign = 'center'; ctx.fillStyle = '#000';
+      ctx.font = `${alto * 0.5}px ${EMOJI}`;
+      ctx.fillText(f.icono || '📌', w * 0.1, cy);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#3e2723';
+      const anchoTxt = f.n ? w * 0.6 : w * 0.78;
+      ctx.font = `900 ${alto * 0.36}px ${FUENTE}`;
+      ctx.fillText(envolver(ctx, f.titulo, anchoTxt, 1)[0] || '', w * 0.18, cy - alto * 0.16);
+      ctx.fillStyle = '#795548'; ctx.font = `800 ${alto * 0.26}px ${FUENTE}`;
+      ctx.fillText(envolver(ctx, f.detalle || '', anchoTxt, 1)[0] || '', w * 0.18, cy + alto * 0.2);
+      if (f.n) {
+        ctx.textAlign = 'center';
+        redondeado(ctx, w * 0.8, cy - alto * 0.26, w * 0.15, alto * 0.52, alto * 0.26);
+        ctx.fillStyle = '#ff9100'; ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = `900 ${alto * 0.3}px ${FUENTE}`;
+        ctx.fillText(String(f.n), w * 0.875, cy + 1);
+      }
+    });
+    if (filas.length > max) {
+      ctx.textAlign = 'right'; ctx.fillStyle = '#795548'; ctx.font = `800 ${h * 0.045}px ${FUENTE}`;
+      ctx.fillText('+' + (filas.length - max) + ' más', w * 0.96, h * 0.965);
+    }
+  }
+  function tableroPendientes(puntos, x, z, rotY, ancho, alto, titulo, filas, vacio) {
+    const g = new THREE.Group();
+    const yCentro = 1.1 + alto / 2;
+    for (const px of [-(ancho / 2 + 0.05), ancho / 2 + 0.05]) caja(0.2, yCentro + alto / 2 + 0.2, 0.2, 0.08, '#8d6e63', px, (yCentro + alto / 2 + 0.2) / 2, -0.08, g);
+    caja(ancho + 0.7, 0.28, 0.6, 0.12, '#ff7043', 0, yCentro + alto / 2 + 0.3, 0, g);
+    cartel(ancho, alto, (ctx, w, h) => dibujarPendientes(ctx, w, h, titulo, filas, vacio), 0, yCentro, 0.05, 0, g);
+    g.position.set(x, 0, z); g.rotation.y = rotY;
+    B.escena.add(g);
+    // Colisión: tres bloques chicos a lo largo del tablero (está en diagonal)
+    const ux = Math.cos(rotY), uz = -Math.sin(rotY);
+    for (const f of [-0.5, 0, 0.5]) {
+      const cx = x + ux * ancho * f, cz = z + uz * ancho * f;
+      solido(cx - 0.45, cz - 0.45, cx + 0.45, cz + 0.45);
+    }
+    const frente = new THREE.Vector3(Math.sin(rotY), 0, Math.cos(rotY));
+    puntos.push({
+      tipo: 'info', icono: '📋', titulo, verbo: filas.length ? 'que Bit te lleve a la próxima tarea' : 'ver tu progreso', estado: 'info',
+      uso: new THREE.Vector3(x, 0, z).addScaledVector(frente, 2.2), frente, area: null, alcance: 2.6,
+      accion: () => pedirPista(),
+    });
+  }
+
   function crearCiudad() {
     const escena = new THREE.Scene();
     escena.background = new THREE.Color('#bfe3ff');
@@ -765,7 +889,8 @@ function iniciar(raiz, datos) {
     const sol = luces(escena, 2.2, 24);
     const puntos = [];
     const animados = new Set();
-    const filas = Math.max(1, Math.ceil(temas.length / 2));
+    // Un lote más que los módulos: ahí va el parque de juegos
+    const filas = Math.max(1, Math.ceil((temas.length + 1) / 2));
     const zFin = Z_EDIF0 - (filas - 1) * PASO_Z - EDIF_D / 2 - 12;
     const xBorde = AV + VEREDA + EDIF_W + 5;
     const largo = Z_CIUDAD_INI - zFin;
@@ -827,6 +952,19 @@ function iniciar(raiz, datos) {
       solido(x - 1.1, z - 1.1, x + 1.1, z + 1.1);
     });
 
+    // ── Tablero de tareas pendientes (a la izquierda de la entrada, mirando a quien llega) ──
+    {
+      const filas = [];
+      temas.forEach((t) => {
+        if (!t.abierto) return;
+        const pend = [];
+        (t.unidades || []).forEach((u) => (u.lecciones || []).forEach((l) => { if (l.estado === 'disponible') pend.push(l); }));
+        if (pend.length) filas.push({ icono: t.icono || '🏢', titulo: t.titulo, detalle: 'Seguí con: ' + pend[0].titulo, n: pend.length });
+      });
+      const hechas = temas.reduce((a, t) => a + (t.hechas || 0), 0), total = temas.reduce((a, t) => a + (t.total || 0), 0);
+      tableroPendientes(puntos, -4.9, Z_PLAZA + 5.4, 0.55, 4.4, 2.9, '📋 Tus tareas pendientes', filas,
+        total ? '🎉 ¡No tenés tareas pendientes! Llevás ' + hechas + ' de ' + total + ' actividades.' : 'Todavía no hay actividades en tu curso.');
+    }
     // ── Cartel del ranking (lado oeste de la plaza, mirando a la fuente) ──
     const X_RANK = -10, X_VITRINA = 10;
     {
@@ -840,7 +978,7 @@ function iniciar(raiz, datos) {
       solido(X_RANK - 0.4, Z_PLAZA - 3.1, X_RANK + 0.4, Z_PLAZA + 3.1);
       const frente = new THREE.Vector3(1, 0, 0);
       puntos.push({
-        tipo: 'info', titulo: '🏆 Ranking del curso', verbo: 'ver el ranking completo (curso, promoción y colegio)', estado: 'info',
+        tipo: 'info', icono: '🏆', titulo: '🏆 Ranking del curso', verbo: 'ver el ranking completo (curso, promoción y colegio)', estado: 'info',
         uso: new THREE.Vector3(X_RANK, 0, Z_PLAZA).addScaledVector(frente, 2.4), frente, area: null, alcance: 2.8,
         accion: () => { if (document.pointerLockElement) document.exitPointerLock(); if (window.showPanel) window.showPanel('ranking'); },
       });
@@ -901,7 +1039,7 @@ function iniciar(raiz, datos) {
       solido(X_VITRINA - 0.7, Z_PLAZA - 2.6, X_VITRINA + 0.7, Z_PLAZA + 2.6);
       const frente = new THREE.Vector3(-1, 0, 0);
       puntos.push({
-        tipo: 'info', titulo: '🎖️ Mi vitrina de logros', verbo: 'ver el detalle de tus logros', estado: 'info',
+        tipo: 'info', icono: '🎖️', titulo: '🎖️ Mi vitrina de logros', verbo: 'ver el detalle de tus logros', estado: 'info',
         uso: new THREE.Vector3(X_VITRINA, 0, Z_PLAZA).addScaledVector(frente, 2.6), frente, area: null, alcance: 2.8,
         accion: () => { if (window.abrirLogros) window.abrirLogros(); },
       });
@@ -923,6 +1061,7 @@ function iniciar(raiz, datos) {
 
     // Edificios: uno por módulo, a los dos lados de la avenida
     const edificios = [];
+    const matInterior = new THREE.MeshBasicMaterial({ map: texInteriorLuz });
     temas.forEach((tema, i) => {
       const lado = i % 2 === 0 ? -1 : 1;
       const fila = Math.floor(i / 2);
@@ -951,9 +1090,8 @@ function iniciar(raiz, datos) {
       // Puerta, toldo y escalón mirando a la avenida
       const rotY = lado < 0 ? Math.PI / 2 : -Math.PI / 2;
       const puerta = new THREE.Group();
-      caja(3.4, 3.6, 0.4, 0.15, tema.abierto ? '#ff8a5b' : '#b0bec5', 0, 1.8, 0, puerta);
-      caja(2.6, 3.0, 0.12, 0.08, tema.abierto ? '#b3e5fc' : '#ffcdd2', 0, 1.6, 0.18, puerta, { emissive: tema.abierto ? '#81d4fa' : '#ef9a9a', emissiveIntensity: 0.55 });
-      caja(0.08, 3.0, 0.16, 0.03, '#ffffff', 0, 1.6, 0.2, puerta);
+      const corrediza = puertaCorrediza(puerta, tema.abierto ? '#ff8a5b' : '#b0bec5', tema.abierto ? '#b3e5fc' : '#ffcdd2', tema.abierto ? '#81d4fa' : '#ef9a9a', matInterior);
+      corrediza.hojas.forEach((h) => animados.add(h));
       caja(4.8, 0.25, 1.8, 0.12, '#' + color.clone().multiplyScalar(0.8).getHexString(), 0, 3.95, 0.8, puerta);
       caja(4.0, 0.18, 1.2, 0.06, '#eeeeee', 0, 0.09, 0.7, puerta);
       const letrero = cartel(6.6, 1.7, dibujarCartelEdificio(tema, '#' + color.getHexString(), 0), 0, 5.9, 0.3, 0, puerta);
@@ -975,16 +1113,163 @@ function iniciar(raiz, datos) {
         tipo: 'puerta', tema, titulo: tema.titulo, estado, marcador, fase: i * 1.3, frente, area: null, alcance: 2.4,
         uso, entrada: new THREE.Vector2(uso.x, uso.z), letrero, color: '#' + color.getHexString(), adentro: 0,
         accion: () => irA('t' + tema.id),
+        corrediza, centro: new THREE.Vector2(xCerca, zc),
+        cruzando: (pos) => Math.abs(pos.z - zc) < 1.15 && Math.abs(pos.x - xCerca) < 0.8,
       };
       puntos.push(p);
-      edificios.push({ x1: Math.min(xCerca, xLejos), z1: zc + EDIF_D / 2, x2: Math.max(xCerca, xLejos), z2: zc - EDIF_D / 2, color: p.color + 'cc' });
+      edificios.push({ x1: Math.min(xCerca, xLejos), z1: zc + EDIF_D / 2, x2: Math.max(xCerca, xLejos), z2: zc - EDIF_D / 2, color: p.color + 'cc', etiqueta: (tema.abierto ? (tema.icono || '🏢') : '🔒') + ' ' + tema.titulo });
 
       // Árboles y faroles entre edificios (sin tapar las puertas)
       arbol(lado * (AV + VEREDA + EDIF_W / 2), zc + EDIF_D / 2 + 4.5, 1.1, i % 2 ? '#7cc576' : '#66bb6a');
     });
+
+    // ── Parque de juegos (en el lote que sigue a los edificios) ──
+    const parque = (() => {
+      const i = temas.length;
+      const lado = i % 2 === 0 ? -1 : 1;
+      const zc = Z_EDIF0 - Math.floor(i / 2) * PASO_Z;
+      const xCerca = lado * (AV + VEREDA), xLejos = lado * (AV + VEREDA + EDIF_W);
+      const xc = (xCerca + xLejos) / 2;
+      const W = (u, v) => [xCerca + lado * u, zc + v];       // u: hacia adentro del lote; v: a lo largo de la avenida
+      const juegosDatos = Array.isArray(datos.parque) ? datos.parque : [];
+      const datoJuego = (id, nombre) => Object.assign({ id, nombre, url: '' }, juegosDatos.find((j) => j && j.id === id) || {});
+
+      // Piso: pasto con zonas de arena y goma de colores
+      plano(EDIF_W - 0.6, EDIF_D - 0.6, mat('#9ccc65', { roughness: 0.95 }), xc, 0.008, zc);
+      [[9.5, -3, 2.6, '#ffe0b2'], [9.5, 3.2, 2.4, '#ffccbc'], [4.6, -3.4, 2.2, '#b3e5fc'], [4.6, 3.4, 2.3, '#e1bee7']].forEach(([u, v, r, c]) => {
+        const [x, z] = W(u, v);
+        const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32), mat(c, { roughness: 0.9 }));
+        m.rotation.x = -Math.PI / 2; m.position.set(x, 0.014, z); m.receiveShadow = true; escena.add(m);
+      });
+      // Cerco bajo con entrada mirando a la avenida
+      const cercoSeg = (u1, v1, u2, v2) => {
+        const [x1, z1] = W(u1, v1), [x2, z2] = W(u2, v2);
+        const largo = Math.hypot(x2 - x1, z2 - z1);
+        const rot = -Math.atan2(z2 - z1, x2 - x1);
+        caja(largo, 0.75, 0.16, 0.06, '#ffffff', (x1 + x2) / 2, 0.38, (z1 + z2) / 2).rotation.y = rot;
+        solido(Math.min(x1, x2) - 0.15, Math.min(z1, z2) - 0.15, Math.max(x1, x2) + 0.15, Math.max(z1, z2) + 0.15);
+      };
+      const VM = EDIF_D / 2 - 0.2;
+      cercoSeg(0.2, -VM, 0.2, -1.9); cercoSeg(0.2, 1.9, 0.2, VM);
+      cercoSeg(0.2, -VM, EDIF_W - 0.2, -VM); cercoSeg(0.2, VM, EDIF_W - 0.2, VM);
+      cercoSeg(EDIF_W - 0.2, -VM, EDIF_W - 0.2, VM);
+      // Arco de entrada con cartel
+      for (const v of [-2.1, 2.1]) { const [x, z] = W(0.2, v); cilindro(0.14, 0.16, 3.6, '#ff7043', x, 1.8, z, null, {}, 12); solido(x - 0.2, z - 0.2, x + 0.2, z + 0.2); }
+      {
+        const [x, z] = W(0.2, 0);
+        cartel(4.2, 0.9, (ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, w, 0);
+          g.addColorStop(0, '#66bb6a'); g.addColorStop(1, '#26c6da');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = `900 ${h * 0.46}px ${FUENTE}`; ctx.fillText('🛝 Parque de juegos', w / 2, h * 0.54);
+        }, x, 3.4, z, lado < 0 ? Math.PI / 2 : -Math.PI / 2);
+      }
+
+      const anim = [];
+      const juegos = [];
+      const centro = new THREE.Vector3(...(() => { const [x, z] = W(7, 0); return [x, 0, z]; })());
+      function agregarJuego(dato, u, v, radio) {
+        const [x, z] = W(u, v);
+        const pos = new THREE.Vector3(x, 0, z);
+        const frente = centro.clone().sub(pos).setY(0).normalize();
+        juegos.push({
+          tipo: 'juego', titulo: dato.nombre, url: dato.url || '', estado: 'juego',
+          uso: pos.clone().addScaledVector(frente, radio + 0.9), frente, area: null, alcance: 2.0,
+          accion: () => {
+            if (dato.url) {
+              if (document.pointerLockElement) document.exitPointerLock();
+              window.open(dato.url, '_blank', 'noopener');
+            } else mostrarToast('🛝 «' + dato.nombre + '»: muy pronto va a haber una actividad para jugar acá.');
+          },
+        });
+        solido(x - radio, z - radio, x + radio, z + radio);
+      }
+
+      // Columpios: estructura y dos asientos que se hamacan
+      {
+        const [u, v] = [9.5, -3];
+        for (const dv of [-2.1, 2.1]) for (const du of [-0.9, 0.9]) {
+          const [x, z] = W(u + du, v + dv);
+          const pata = cilindro(0.07, 0.07, 2.9, '#5c6bc0', x, 1.4, z, null, {}, 10);
+          pata.rotation.x = 0; pata.rotation.z = -Math.sign(du) * lado * 0.3;
+          pata.position.x = W(u + du * 0.55, 0)[0];
+        }
+        const [xb, zb] = W(u, v);
+        const viga = cilindro(0.09, 0.09, 4.6, '#ff7043', xb, 2.75, zb, null, {}, 12);
+        viga.rotation.x = Math.PI / 2;
+        for (const dv of [-0.9, 0.9]) {
+          const piv = new THREE.Group();
+          piv.position.set(xb, 2.7, zb + dv);
+          for (const dz of [-0.28, 0.28]) { const c = cilindro(0.015, 0.015, 1.95, '#cfd8dc', 0, -0.98, dz, piv, {}, 6); c.castShadow = false; }
+          caja(0.5, 0.08, 0.7, 0.04, dv < 0 ? '#ffca28' : '#ec407a', 0, -1.98, 0, piv);
+          escena.add(piv); animados.add(piv);
+          anim.push((t) => { piv.rotation.z = Math.sin(t * 1.8 + dv) * 0.45; });
+        }
+        agregarJuego(datoJuego('columpios', 'Columpios'), u, v, 1.4);
+      }
+      // Tobogán: escalera, plataforma y bajada
+      {
+        const [u, v] = [9.6, 3.2];
+        const [x, z] = W(u + 0.9, v);
+        for (const dv of [-0.45, 0.45]) for (const du of [-0.45, 0.45]) { const [px, pz] = W(u + 0.9 + du, v + dv); cilindro(0.06, 0.06, 2.2, '#ffffff', px, 1.1, pz, null, {}, 8); }
+        caja(1.1, 0.12, 1.1, 0.05, '#ffca28', x, 2.0, z);
+        caja(0.9, 0.5, 0.06, 0.03, '#42a5f5', x, 2.3, z - 0.55); caja(0.9, 0.5, 0.06, 0.03, '#42a5f5', x, 2.3, z + 0.55);
+        for (let k = 0; k < 5; k++) { const [lx, lz] = W(u + 1.6, v); caja(0.08, 0.06, 0.8, 0.02, '#ff7043', lx, 0.35 + k * 0.38, lz); }
+        const ang = 0.55, L = 3.6, dir = -lado;
+        const bajada = caja(L, 0.1, 0.85, 0.05, '#66bb6a', x + dir * (0.55 + Math.cos(ang) * L / 2), 2.0 - Math.sin(ang) * L / 2, z);
+        bajada.rotation.z = dir > 0 ? -ang : ang;
+        for (const dz of [-0.45, 0.45]) {
+          const b = caja(L, 0.22, 0.06, 0.03, '#43a047', bajada.position.x, bajada.position.y + 0.12, z + dz);
+          b.rotation.z = bajada.rotation.z;
+        }
+        agregarJuego(datoJuego('tobogan', 'Tobogán'), u - 0.6, v, 1.7);
+      }
+      // Subibaja
+      {
+        const [u, v] = [4.6, -3.4];
+        const [x, z] = W(u, v);
+        caja(0.4, 0.5, 0.5, 0.1, '#5c6bc0', x, 0.25, z);
+        const tabla = new THREE.Group();
+        tabla.position.set(x, 0.55, z);
+        caja(3.6, 0.1, 0.4, 0.05, '#ff7043', 0, 0, 0, tabla);
+        for (const s of [-1.5, 1.5]) { caja(0.4, 0.08, 0.45, 0.04, '#ffca28', s, 0.08, 0, tabla); cilindro(0.03, 0.03, 0.4, '#90a4ae', s + 0.2 * Math.sign(-s), 0.25, 0, tabla, {}, 6); }
+        escena.add(tabla); animados.add(tabla);
+        anim.push((t) => { tabla.rotation.z = Math.sin(t * 1.4) * 0.22; });
+        agregarJuego(datoJuego('subibaja', 'Subibaja'), u, v, 1.3);
+      }
+      // Calesita que gira
+      {
+        const [u, v] = [4.6, 3.4];
+        const [x, z] = W(u, v);
+        const gira = new THREE.Group();
+        gira.position.set(x, 0, z);
+        cilindro(1.5, 1.5, 0.16, '#ffffff', 0, 0.32, 0, gira, {}, 28);
+        ['#ef5350', '#ffca28', '#66bb6a', '#42a5f5'].forEach((c, k) => {
+          const a = k * Math.PI / 2;
+          const cuna = caja(1.3, 0.04, 0.5, 0.02, c, Math.cos(a) * 0.75, 0.42, Math.sin(a) * 0.75, gira);
+          cuna.rotation.y = -a;
+          const barra = cilindro(0.03, 0.03, 0.75, '#90a4ae', Math.cos(a) * 1.2, 0.78, Math.sin(a) * 1.2, gira, {}, 6);
+          barra.castShadow = false;
+        });
+        cilindro(0.08, 0.08, 1.3, '#ff7043', 0, 0.9, 0, gira, {}, 10);
+        esfera(0.16, '#ffca28', 0, 1.6, 0, gira, {}, 10);
+        escena.add(gira); animados.add(gira);
+        anim.push((t) => { gira.rotation.y = t * 0.8; });
+        agregarJuego(datoJuego('calesita', 'Calesita'), u, v, 1.6);
+      }
+      // Bancos y árboles para que sea un parque
+      { const [x, z] = W(12.6, 0); banco(x, z, lado < 0 ? Math.PI / 2 : -Math.PI / 2); }
+      { const [x, z] = W(12.4, -5); arbol(x, z, 0.9, '#7cc576'); }
+      { const [x, z] = W(12.4, 5); arbol(x, z, 0.9, '#66bb6a'); }
+      juegos.forEach((j) => puntos.push(j));
+      edificios.push({ x1: Math.min(xCerca, xLejos), z1: zc + EDIF_D / 2, x2: Math.max(xCerca, xLejos), z2: zc - EDIF_D / 2, color: 'rgba(102,187,106,0.75)', etiqueta: '🛝 Parque de juegos' });
+      return { lado, zc, anim, entrada: juegos[0] };
+    })();
     for (let z = Z_ARCO - 4; z > zFin + 4; z -= 7) {
       for (const lado of [-1, 1]) {
-        const cercaDePuerta = puntos.some((p) => p.tipo === 'puerta' && Math.abs(p.uso.z - z) < 3.5 && Math.sign(p.uso.x) === lado);
+        const cercaDePuerta = puntos.some((p) => p.tipo === 'puerta' && Math.abs(p.uso.z - z) < 3.5 && Math.sign(p.uso.x) === lado)
+          || (parque.lado === lado && Math.abs(parque.zc - z) < 3.5);
         if (cercaDePuerta) continue;
         if (Math.round(z) % 2 === 0) farol(lado * (AV + 0.6), z); else arbol(lado * (AV + VEREDA - 0.9), z, 0.85);
       }
@@ -1017,7 +1302,7 @@ function iniciar(raiz, datos) {
     return {
       id: 'ciudad', titulo: '🏙️ Ciudad de la Informática', escena, solidos: B.solidos, puntos, sol, leds: null,
       pasillo: AV, escalaMapa: 1.3,
-      inicio: { x: 0, z: Z_CIUDAD_INI - 3, yaw: 0 },
+      inicio: { x: 0, z: Z_CIUDAD_INI - 3, yaw: 0.32 },   // mirando un poco a la izquierda: se ven el tablero de tareas y la fuente
       mapa: [
         { x1: -AV, z1: Z_PLAZA - 4, x2: AV, z2: zFin, color: '#b0bccc' },
         { x1: -2, z1: Z_CIUDAD_INI, x2: 2, z2: Z_PLAZA, color: '#eadcc4' },
@@ -1036,6 +1321,7 @@ function iniciar(raiz, datos) {
         });
         agua.scale.set(1 + Math.sin(t * 2) * 0.01, 1, 1 + Math.cos(t * 2) * 0.01);
         for (const n of nubes) { n.position.x += 0.012; if (n.position.x > 110) n.position.x = -110; }
+        for (const f of parque.anim) f(t);
         if (trofeo) { trofeo.rotation.y = t * 0.9; trofeo.position.y = 4.95 + Math.sin(t * 2) * 0.06; }
       },
       actualizarAdentro(zonas) {
@@ -1172,10 +1458,6 @@ function iniciar(raiz, datos) {
   const lugarTxt = nodo('div', 'c3d-lugar-txt');
   const misLogros = nodo('div', 'c3d-mislogros');
   lugar.append(lugarTxt, misLogros);
-  const objetivo = nodo('div', 'c3d-objetivo');
-  const flecha = nodo('div', 'c3d-flecha', '➤');
-  const objetivoTxt = nodo('div', 'c3d-objetivo-txt');
-  objetivo.append(flecha, objetivoTxt);
   const mira = nodo('div', 'c3d-mira');
   const aviso = nodo('div', 'c3d-aviso');
   const avisoTitulo = nodo('div', 'c3d-aviso-titulo');
@@ -1183,16 +1465,29 @@ function iniciar(raiz, datos) {
   aviso.append(avisoTitulo, avisoSub);
   const toast = nodo('div', 'c3d-toast');
   const minimapa = document.createElement('canvas');
-  minimapa.className = 'c3d-minimapa'; minimapa.width = 170; minimapa.height = 170;
+  minimapa.className = 'c3d-minimapa'; minimapa.width = 340; minimapa.height = 340;
+  minimapa.title = 'Tocá el mapa para agrandarlo';
+  let mapaGrande = false;
+  minimapa.addEventListener('click', (e) => { e.stopPropagation(); mapaGrande = !mapaGrande; minimapa.classList.toggle('grande', mapaGrande); hud.classList.toggle('mapa-grande', mapaGrande); });
+  minimapa.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
   const botones = nodo('div', 'c3d-botones');
-  const btnPista = nodo('button', 'c3d-btn', esTactil ? '🤖 Pista' : '🤖 Pista (H)');
+  const btnPista = nodo('button', 'c3d-btn', esTactil ? '🤖 Ayuda' : '🤖 Ayuda (H)');
+  btnPista.title = 'Pedile ayuda a Bit';
   const btnPantalla = nodo('button', 'c3d-btn', '⛶');
   btnPista.type = btnPantalla.type = 'button';
   btnPantalla.title = 'Pantalla completa'; btnPantalla.setAttribute('aria-label', 'Pantalla completa');
   botones.append(btnPista, btnPantalla);
   const clic = nodo('div', 'c3d-clic', '🖱️ Hacé clic en la ciudad para jugar');
   const fundido = nodo('div', 'c3d-fundido');
-  hud.append(lugar, objetivo, mira, aviso, toast, minimapa, botones, clic);
+  // Globo de Bit con preguntas: se abre con clic en Bit, la tecla H o el botón «Ayuda»
+  const bitMenu = nodo('div', 'c3d-bit');
+  const bitTexto = nodo('div', 'c3d-bit-texto');
+  const bitOpciones = nodo('div', 'c3d-bit-opciones');
+  const bitCerrar = nodo('button', 'c3d-bit-cerrar', '✕');
+  bitCerrar.type = 'button'; bitCerrar.setAttribute('aria-label', 'Cerrar la ayuda');
+  bitMenu.append(bitCerrar, nodo('div', 'c3d-bit-cara', '🤖'), bitTexto, bitOpciones);
+  bitMenu.setAttribute('role', 'dialog'); bitMenu.setAttribute('aria-label', 'Ayuda de Bit');
+  hud.append(lugar, mira, aviso, toast, minimapa, botones, clic, bitMenu);
   raiz.append(hud, fundido);
   const joy = nodo('div', 'c3d-joy'); const perilla = nodo('div', 'c3d-perilla'); joy.appendChild(perilla);
   const btnUsar = nodo('button', 'c3d-usar', 'Usar');
@@ -1225,7 +1520,8 @@ function iniciar(raiz, datos) {
     return z;
   }
   const jugador = { x: 0, z: 0, yaw: 0, pitch: -0.05 };
-  let Z = null, saliendo = false, cambiando = false, pistaHasta = 0, cercano = null;
+  let Z = null, saliendo = false, cambiando = false, pistaHasta = 0, cercano = null, destinoPista = null;
+  const destinoActual = () => destinoPista || Z.objetivo();
   const bitPos = new THREE.Vector3();
 
   function guardarEstado() {
@@ -1237,7 +1533,7 @@ function iniciar(raiz, datos) {
     Z.escena.add(bit, sombraBit, migas, grupoCompas);
     for (const c of compas.values()) quitarCompa(c);
     compas.clear();
-    migas.count = 0; pistaHasta = 0;
+    migas.count = 0; pistaHasta = 0; destinoPista = null; cerrarBit();
     bitPos.set(jugador.x + 1.5, 2.05, jugador.z - 2.6);
     resolverColisiones(jugador);
     lugarTxt.textContent = Z.titulo;
@@ -1288,7 +1584,7 @@ function iniciar(raiz, datos) {
   const qMiga = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   const vMiga = new THREE.Vector3(), sMiga = new THREE.Vector3();
   function actualizarMigas(t) {
-    const p = Z.objetivo();
+    const p = destinoActual();
     if (!p || performance.now() > pistaHasta) { migas.count = 0; return; }
     const pts = camino(jugador, p);
     let n = 0;
@@ -1305,17 +1601,92 @@ function iniciar(raiz, datos) {
     migas.count = n;
     migas.instanceMatrix.needsUpdate = true;
   }
-  function pedirPista() {
-    const p = Z.objetivo();
+  function pedirPista(destino) {
+    destinoPista = destino || null;
+    const p = destinoActual();
     if (!p) {
       mostrarToast(Z.id === 'ciudad' && temas.length ? '🤖 Bit: ¡Completaste todo lo que está abierto! 🎉 Volvé cuando tu docente abra algo nuevo.' : '🤖 Bit: Por ahora no hay actividades disponibles.');
       return;
     }
     pistaHasta = performance.now() + 12000;
-    const msg = p.tipo === 'salida' ? '¡Ya hiciste todo acá! Te llevo a la salida.'
+    const msg = destino ? '¡Seguí las luces naranjas! Te llevo a «' + p.titulo.replace(/^[^\p{L}\d]+\s*/u, '') + '».'
+      : p.tipo === 'salida' ? '¡Ya hiciste todo acá! Te llevo a la salida.'
       : p.tipo === 'puerta' ? '¡Seguí las luces naranjas! Te llevo al edificio «' + p.titulo + '».'
       : '¡Seguí las luces naranjas! Te llevo a «' + p.titulo + '».';
     mostrarToast('🤖 Bit: ' + msg, 4.5);
+  }
+
+  // ── Bit: ayudante que responde preguntas ──
+  let bitAbierto = false;
+  function pendientesCiudad() {
+    const lista = [];
+    temas.forEach((t) => {
+      if (!t.abierto) return;
+      (t.unidades || []).forEach((u) => (u.lecciones || []).forEach((l) => { if (l.estado === 'disponible') lista.push({ t, u, l }); }));
+    });
+    return lista;
+  }
+  function queHago() {
+    if (Z.id === 'ciudad') {
+      const pend = pendientesCiudad();
+      if (!pend.length) return temas.length ? '¡Completaste todo lo que está abierto! 🎉 Cuando tu docente abra algo nuevo, va a aparecer en el tablero de la plaza.' : 'Todavía no hay módulos en tu curso.';
+      const p = pend[0];
+      return 'Tenés ' + pend.length + (pend.length === 1 ? ' tarea pendiente' : ' tareas pendientes') + '. La próxima está en el edificio «' + p.t.titulo + '»: «' + p.l.titulo + '». Las ves todas en el tablero 📋 de la plaza.';
+    }
+    const pc = Z.puntos.find((q) => q.tipo === 'pc' && q.estado === 'disponible');
+    if (!pc) return '¡Ya hiciste todo lo disponible en este edificio! 🎉 Salí por la puerta verde para volver a la ciudad.';
+    const n = Z.puntos.filter((q) => q.tipo === 'pc' && q.estado === 'disponible').length;
+    return 'Te ' + (n === 1 ? 'falta 1 actividad' : 'faltan ' + n + ' actividades') + ' acá. La próxima es «' + pc.titulo + '», en la sala «' + pc.unidad.titulo + '». Buscá la computadora azul con el rombo naranja.';
+  }
+  function comoSeJuega() {
+    return (esTactil
+      ? 'Mové el joystick de la izquierda para caminar y deslizá el dedo a la derecha para mirar. '
+      : 'Caminá con W A S D o las flechas, mirá con el mouse y corré con Shift. ')
+      + 'Las puertas se abren solas cuando te acercás: entrá caminando. En las computadoras, ' + (esTactil ? 'tocá «Usar»' : 'presioná E') + ' para empezar la actividad. Tocá el minimapa para agrandarlo.';
+  }
+  function opcionesBit() {
+    const ops = [
+      ['🎯 ¿Qué tengo que hacer?', () => decirBit(queHago())],
+      ['🧭 Llevame a la próxima tarea', () => { cerrarBit(); pedirPista(); }],
+    ];
+    if (Z.id === 'ciudad') {
+      const punto = (ic) => Z.puntos.find((q) => q.icono === ic);
+      ops.push(['🏆 Llevame al ranking', () => { cerrarBit(); pedirPista(punto('🏆')); }]);
+      ops.push(['🎖️ Llevame a mi vitrina', () => { cerrarBit(); pedirPista(punto('🎖️')); }]);
+      const juego = Z.puntos.find((q) => q.tipo === 'juego');
+      if (juego) ops.push(['🛝 Llevame al parque de juegos', () => { cerrarBit(); pedirPista(juego); }]);
+    } else {
+      ops.push(['🏙️ ¿Cómo vuelvo a la ciudad?', () => { cerrarBit(); pedirPista(Z.puntos.find((q) => q.tipo === 'salida')); }]);
+    }
+    ops.push(['🎮 ¿Cómo se juega?', () => decirBit(comoSeJuega())]);
+    return ops;
+  }
+  function decirBit(texto) { bitTexto.textContent = texto; }
+  function abrirBit() {
+    if (document.pointerLockElement) document.exitPointerLock();
+    bitOpciones.replaceChildren(...opcionesBit().map(([txt, fn], i) => {
+      const b = nodo('button', 'c3d-bit-op', (esTactil ? '' : (i + 1) + '. ') + txt);
+      b.type = 'button';
+      b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+      return b;
+    }));
+    decirBit('¡Hola! Soy Bit, tu ayudante. ¿En qué te ayudo?');
+    bitMenu.classList.add('on');
+    bitAbierto = true;
+  }
+  function cerrarBit() { bitMenu.classList.remove('on'); bitAbierto = false; }
+  bitCerrar.addEventListener('click', (e) => { e.stopPropagation(); cerrarBit(); });
+  bitMenu.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+  bitMenu.addEventListener('mousedown', (e) => e.stopPropagation());
+  // Clic (o toque) sobre Bit en la escena
+  const rayo = new THREE.Raycaster();
+  const v2 = new THREE.Vector2();
+  function tocaBit(clientX, clientY) {
+    const r = lienzo.getBoundingClientRect();
+    if (bloqueoPuntero) v2.set(0, 0);
+    else v2.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    rayo.setFromCamera(v2, camara);
+    return rayo.intersectObject(bit, true).length > 0;
   }
 
   // Movimiento y colisiones
@@ -1345,7 +1716,7 @@ function iniciar(raiz, datos) {
   }
 
   function usar() {
-    if (!cercano || saliendo || cambiando) return;
+    if (!cercano || saliendo || cambiando || cercano.corrediza) return;
     if (cercano.estado === 'bloqueada') {
       mostrarToast(cercano.tipo === 'puerta' ? '🔒 El módulo «' + cercano.titulo + '» todavía no está abierto para tu curso.' : '🔒 Esta computadora está bloqueada: terminá antes la actividad anterior de la sala.');
       return;
@@ -1393,7 +1764,9 @@ function iniciar(raiz, datos) {
     teclas[e.code] = true;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyE' || e.code === 'Enter') usar();
-    if (e.code === 'KeyH') pedirPista();
+    if (e.code === 'KeyH') { if (bitAbierto) cerrarBit(); else abrirBit(); }
+    if (bitAbierto && /^Digit[1-9]$/.test(e.code)) { const b = bitOpciones.children[+e.code.slice(5) - 1]; if (b) b.click(); }
+    if (bitAbierto && e.code === 'Escape') cerrarBit();
   });
   window.addEventListener('keyup', (e) => { teclas[e.code] = false; });
   window.addEventListener('blur', () => { Object.keys(teclas).forEach((k) => { teclas[k] = false; }); });
@@ -1412,26 +1785,27 @@ function iniciar(raiz, datos) {
     girar(e.clientX - arrastre.x, e.clientY - arrastre.y, 0.004);
     arrastre = { x: e.clientX, y: e.clientY };
   });
-  lienzo.addEventListener('click', () => {
+  lienzo.addEventListener('click', (e) => {
     raiz.focus({ preventScroll: true });
+    if (tocaBit(e.clientX, e.clientY)) { abrirBit(); return; }
     if (!bloqueoPuntero && !esTactil && lienzo.requestPointerLock) {
       try { const r = lienzo.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* se mira arrastrando */ }
     }
     if (!sessionStorage.getItem('eq_ciudad_hola')) {
       try { sessionStorage.setItem('eq_ciudad_hola', '1'); } catch (e) { /* ok */ }
-      mostrarToast('🤖 Bit: ¡Hola! Soy Bit. Cada edificio es un módulo: entrá al que tiene el rombo naranja. En la plaza están el ranking y tu vitrina de logros. Si te perdés, tocá «Pista».', 7);
+      mostrarToast('🤖 Bit: ¡Hola! Soy Bit. Cada edificio es un módulo: entrá al que tiene el rombo naranja. En la plaza están el ranking y tu vitrina de logros. Si necesitás ayuda, hacé clic en mí o tocá «Ayuda».', 7);
     }
   });
   const toques = {};
   raiz.addEventListener('touchstart', (e) => {
     for (const t of e.changedTouches) {
-      if (t.target.closest('.c3d-btn,.c3d-usar')) continue;
+      if (t.target.closest('.c3d-btn,.c3d-usar,.c3d-bit,.c3d-minimapa')) continue;
       const r = raiz.getBoundingClientRect();
       const izquierda = t.clientX - r.left < r.width * 0.45;
-      toques[t.identifier] = { tipo: izquierda ? 'joy' : 'mirar', x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY };
+      toques[t.identifier] = { tipo: izquierda ? 'joy' : 'mirar', x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, t0: performance.now() };
       if (izquierda) { joy.style.left = (t.clientX - r.left - 60) + 'px'; joy.style.top = (t.clientY - r.top - 60) + 'px'; joy.classList.add('on'); }
     }
-    if (!e.target.closest('.c3d-btn,.c3d-usar')) e.preventDefault();
+    if (!e.target.closest('.c3d-btn,.c3d-usar,.c3d-bit,.c3d-minimapa')) e.preventDefault();
   }, { passive: false });
   raiz.addEventListener('touchmove', (e) => {
     for (const t of e.changedTouches) {
@@ -1452,13 +1826,14 @@ function iniciar(raiz, datos) {
     for (const t of e.changedTouches) {
       const q = toques[t.identifier];
       if (q && q.tipo === 'joy') { mov.x = mov.z = 0; perilla.style.transform = ''; joy.classList.remove('on'); }
+      if (q && q.tipo === 'mirar' && performance.now() - q.t0 < 350 && Math.hypot(t.clientX - q.x0, t.clientY - q.y0) < 10 && tocaBit(t.clientX, t.clientY)) abrirBit();
       delete toques[t.identifier];
     }
   }
   raiz.addEventListener('touchend', finToque);
   raiz.addEventListener('touchcancel', finToque);
   btnUsar.addEventListener('click', usar);
-  btnPista.addEventListener('click', (e) => { e.stopPropagation(); pedirPista(); });
+  btnPista.addEventListener('click', (e) => { e.stopPropagation(); if (bitAbierto) cerrarBit(); else abrirBit(); });
   btnPantalla.addEventListener('click', (e) => {
     e.stopPropagation();
     if (document.fullscreenElement) document.exitFullscreen();
@@ -1539,7 +1914,8 @@ function iniciar(raiz, datos) {
     }
 
     // Bit acompaña al jugador o vuela hasta el objetivo si se pidió pista
-    const obj = Z.objetivo();
+    if (destinoPista && performance.now() > pistaHasta) destinoPista = null;
+    const obj = destinoActual();
     const conPista = obj && performance.now() < pistaHasta;
     if (conPista) v.set(obj.uso.x, obj.tipo === 'puerta' ? 3.2 : 2.2, obj.uso.z).addScaledVector(obj.frente, -0.9);
     else v.set(jugador.x - Math.sin(jugador.yaw) * 2.6 + Math.cos(jugador.yaw) * 1.5, 2.05, jugador.z - Math.cos(jugador.yaw) * 2.6 - Math.sin(jugador.yaw) * 1.5);
@@ -1552,6 +1928,16 @@ function iniciar(raiz, datos) {
     sombraBit.position.set(bit.position.x, 0.02, bit.position.z);
     acumMigas += dt;
     if (acumMigas > 0.05) { acumMigas = 0; actualizarMigas(t); }
+
+    // Puertas automáticas: se abren al acercarse y se entra (o sale) cruzando el umbral
+    for (const p of Z.puntos) {
+      if (!p.corrediza) continue;
+      const d = Math.hypot(jugador.x - p.centro.x, jugador.z - p.centro.y);
+      const bloqueada = p.estado === 'bloqueada';
+      moverPuerta(p.corrediza, !bloqueada && d < 4.2 && !cambiando ? 1 : 0, dt);
+      if (bloqueada && d < 1.4) mostrarToast('🔒 El módulo «' + p.titulo + '» todavía no está abierto para tu curso.');
+      if (!bloqueada && !cambiando && !saliendo && p.corrediza.abierto > 0.6 && p.cruzando(jugador)) p.accion();
+    }
 
     // Punto cercano (computadora o puerta)
     cercano = null;
@@ -1570,34 +1956,24 @@ function iniciar(raiz, datos) {
       } else if (p.tipo === 'puerta') {
         avisoTitulo.textContent = (p.estado === 'bloqueada' ? '🔒 ' : '🏢 ') + p.titulo;
         avisoSub.textContent = p.estado === 'bloqueada' ? 'Este módulo todavía no está abierto para tu curso'
-          : accion + 'entrar · ✅ ' + p.tema.hechas + '/' + p.tema.total + (p.adentro ? ' · 👥 ' + p.adentro + ' adentro' : '');
+          : 'Caminá hacia la puerta para entrar · ✅ ' + p.tema.hechas + '/' + p.tema.total + (p.adentro ? ' · 👥 ' + p.adentro + ' adentro' : '');
+      } else if (p.tipo === 'juego') {
+        avisoTitulo.textContent = '🛝 ' + p.titulo;
+        avisoSub.textContent = p.url ? accion + 'jugar' : 'Próximamente: acá va a haber una actividad para jugar';
       } else if (p.tipo === 'info') {
         avisoTitulo.textContent = p.titulo;
         avisoSub.textContent = accion + p.verbo;
       } else {
         avisoTitulo.textContent = '🏙️ ' + p.titulo;
-        avisoSub.textContent = accion + 'volver a la ciudad';
+        avisoSub.textContent = 'Caminá hacia la puerta para volver a la ciudad';
       }
-      aviso.className = 'c3d-aviso on ' + (p.estado === 'puerta' || p.estado === 'info' ? 'disponible' : p.estado);
-      btnUsar.classList.toggle('on', p.estado !== 'bloqueada');
+      aviso.className = 'c3d-aviso on ' + (p.estado === 'puerta' || p.estado === 'info' || p.estado === 'juego' ? 'disponible' : p.estado);
+      btnUsar.classList.toggle('on', p.estado !== 'bloqueada' && !p.corrediza && !(p.tipo === 'juego' && !p.url));
     } else {
       aviso.className = 'c3d-aviso';
       btnUsar.classList.remove('on');
     }
 
-    // Objetivo y brújula
-    if (obj) {
-      const dx = obj.uso.x - jugador.x, dz = obj.uso.z - jugador.z;
-      objetivoTxt.textContent = (obj.tipo === 'salida' ? '🏙️ Volver a la ciudad' : obj.tipo === 'puerta' ? '🏢 ' + obj.titulo : '🎯 ' + obj.titulo) + ' · ' + Math.round(Math.hypot(dx, dz)) + ' m';
-      // Flecha relativa a hacia dónde mira el jugador (➤ apunta a la derecha sin rotar)
-      const sy = Math.sin(jugador.yaw), cy = Math.cos(jugador.yaw);
-      const adelante = -dx * sy - dz * cy, derecha = dx * cy - dz * sy;
-      flecha.style.transform = `rotate(${Math.atan2(-adelante, derecha)}rad)`;
-      flecha.style.display = '';
-    } else {
-      objetivoTxt.textContent = temas.length ? '🏆 ¡Todo lo abierto está completo!' : 'Sin módulos por ahora';
-      flecha.style.display = 'none';
-    }
     if (performance.now() > toastHasta) toast.classList.remove('on');
     clic.classList.toggle('on', !activo() && !cambiando);
     dibujarMinimapa(obj);
@@ -1613,8 +1989,10 @@ function iniciar(raiz, datos) {
   // Minimapa
   const mctx = minimapa.getContext('2d');
   function dibujarMinimapa(obj) {
-    const w = minimapa.width, h = minimapa.height, esc = Z.escalaMapa * 2.2;
+    // Se dibuja en un espacio de 170×170 escalado al tamaño real del lienzo (nitidez)
+    const w = 170, h = 170, esc = Z.escalaMapa * 2.2 * (mapaGrande ? 0.55 : 1);
     const aMapa = (x, z) => [w / 2 + (x - jugador.x) * esc, h / 2 + (z - jugador.z) * esc];
+    mctx.setTransform(minimapa.width / w, 0, 0, minimapa.height / h, 0, 0);
     mctx.clearRect(0, 0, w, h);
     mctx.save();
     mctx.beginPath(); mctx.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2); mctx.clip();
@@ -1625,9 +2003,26 @@ function iniciar(raiz, datos) {
       if (r.redondo) { mctx.beginPath(); mctx.ellipse((a1 + a2) / 2, (b1 + b2) / 2, Math.abs(a2 - a1) / 2, Math.abs(b2 - b1) / 2, 0, 0, Math.PI * 2); mctx.fill(); }
       else mctx.fillRect(Math.min(a1, a2), Math.min(b1, b2), Math.abs(a2 - a1), Math.abs(b2 - b1));
     }
+    // Nombres de los módulos (edificios) o de las unidades (salas)
+    mctx.textAlign = 'center'; mctx.textBaseline = 'middle'; mctx.lineJoin = 'round';
+    mctx.font = `900 ${mapaGrande ? 7.5 : 9}px ${FUENTE}`;
+    for (const r of Z.mapa) {
+      if (!r.etiqueta) continue;
+      const [a1, b1] = aMapa(r.x1, r.z1), [a2, b2] = aMapa(r.x2, r.z2);
+      const cx = (a1 + a2) / 2, cy = (b1 + b2) / 2;
+      if (cx < -40 || cx > w + 40 || cy < -20 || cy > h + 20) continue;
+      const lineas = envolver(mctx, r.etiqueta, Math.max(80, Math.abs(a2 - a1) + 16), 2);
+      const alto = mapaGrande ? 8.5 : 10;
+      lineas.forEach((l, i) => {
+        const y = cy + (i - (lineas.length - 1) / 2) * alto;
+        mctx.lineWidth = 3; mctx.strokeStyle = 'rgba(255,255,255,0.95)'; mctx.strokeText(l, cx, y);
+        mctx.fillStyle = '#263238'; mctx.fillText(l, cx, y);
+      });
+    }
     for (const p of Z.puntos) {
       const [x, z] = aMapa(p.uso.x, p.uso.z);
-      mctx.fillStyle = p.estado === 'completa' ? '#2e7d32' : p.estado === 'disponible' ? '#ff9100' : p.estado === 'puerta' ? '#1565c0' : p.estado === 'info' ? '#8e24aa' : '#78909c';
+      if (p.icono) { mctx.font = `${mapaGrande ? 9 : 11}px ${EMOJI}`; mctx.fillStyle = '#000'; mctx.fillText(p.icono, x, z); continue; }
+      mctx.fillStyle = p.estado === 'completa' ? '#2e7d32' : p.estado === 'disponible' ? '#ff9100' : p.estado === 'puerta' ? '#1565c0' : p.estado === 'info' ? '#8e24aa' : p.estado === 'juego' ? '#00897b' : '#78909c';
       mctx.beginPath(); mctx.arc(x, z, p === obj ? 5 : 3.2, 0, Math.PI * 2); mctx.fill();
     }
     mctx.fillStyle = '#ab47bc';
@@ -1664,5 +2059,5 @@ function iniciar(raiz, datos) {
     ? { x: estado.x, z: estado.z, yaw: estado.yaw || 0, pitch: estado.pitch || -0.05 }
     : Object.assign({ pitch: -0.05 }, zonaInicial.inicio));
   iniciarBucle();
-  window.__ciudad3d = { jugador, usar, pedirPista, irA, renderer, camara, get zona() { return Z; }, get calidad() { return calidad; }, compas };
+  window.__ciudad3d = { jugador, usar, pedirPista, irA, renderer, camara, bit, get zona() { return Z; }, get calidad() { return calidad; }, compas };
 }

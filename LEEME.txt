@@ -100,28 +100,40 @@ Al entrar, el alumno aparece en una ciudad en 3D y la recorre en primera persona
     su barra de progreso y la cantidad de compañeros que hay adentro. El rombo
     naranja flotante marca los edificios con actividades pendientes; la puerta
     gris con candado, los módulos que todavía no se abrieron para el curso.
+    Las puertas se abren solas al acercarse: se entra (y se sale) caminando.
   - Adentro de cada edificio hay un centro de informática: cada unidad es una
     sala y cada lección una computadora. Pantalla azul con rombo naranja:
     disponible. Verde con estrellas: completa. Gris con candado: bloqueada.
-    Las salas bloqueadas tienen una barrera roja que no deja pasar. La puerta
-    verde de la recepción vuelve a la ciudad.
+    Las salas bloqueadas tienen una barrera roja que no deja pasar. En la
+    recepción hay un tablero con lo pendiente de ese edificio, y la puerta
+    verde vuelve a la ciudad.
   - Compañeros en vivo: se ven los demás alumnos del mismo curso que están en
     la misma zona (la ciudad o el mismo edificio), con su avatar. Arriba de
     cada uno NO aparece el nombre: aparece su marcador (✅ actividades hechas
     y ⭐ puntos). Arriba a la izquierda está el marcador propio.
-  - Bit, el robot guía, acompaña al alumno. Con «Pista» (tecla H) marca el
-    camino con luces naranjas hasta el próximo edificio o computadora.
+  - Al entrar a la plaza está el tablero «Tus tareas pendientes»: cada módulo
+    con actividades por hacer, cuántas son y con cuál seguir.
+  - Bit, el robot que acompaña al alumno, es su ayudante: haciéndole clic, con
+    la tecla H o con el botón «Ayuda» responde qué hacer ahora, cómo se juega,
+    y lleva con luces naranjas a la próxima tarea, al ranking, a la vitrina,
+    al parque o a la salida.
+  - Parque de juegos: ocupa el lote que sigue a los edificios, con columpios,
+    tobogán, subibaja y calesita. Los enlaces de cada juego se cargan en el
+    archivo parque.json (campo «url»: https://... o una ruta del sitio). Si un
+    juego no tiene enlace, muestra «Próximamente»; con enlace, se abre en
+    otra pestaña.
   - En la plaza, de un lado está el cartel del ranking del curso (se actualiza
     cada minuto) y del otro la vitrina personal de logros de cada alumno.
     Acercándose y tocando E se abre el ranking completo (curso, promoción y
     colegio) o el detalle de los logros.
-  - Arriba se ve el objetivo con una flecha; arriba a la derecha, el minimapa
-    (los puntos violetas son compañeros).
+  - Arriba a la derecha está el minimapa, con el nombre del módulo de cada
+    edificio (o de la unidad de cada sala) y los compañeros en violeta.
+    Tocándolo se agranda.
 La barra superior es compacta: el logo vuelve al inicio, «XP» abre los logros
 y el puesto (#) muestra la posición en el curso. Perfil, salir del modo prueba
 (↩) y cerrar sesión (⏻) son íconos. La barra de nivel está dentro de «Nv».
-Controles: W A S D o flechas para caminar, mouse para mirar, E para usar o
-entrar, Shift para correr. En celular y tablet: joystick a la izquierda,
+Controles: W A S D o flechas para caminar, mouse para mirar, E para usar las
+computadoras y los carteles, Shift para correr, H para la ayuda de Bit. En celular y tablet: joystick a la izquierda,
 deslizar a la derecha para mirar y botón «Usar».
 Los bloqueos salen del mismo cálculo que el mapa clásico (api/mundo.php), así
 que siempre coinciden. Al terminar una lección, el alumno vuelve al mismo

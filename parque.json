@@ -1,0 +1,9 @@
+{
+  "_ayuda": "Pegá en 'url' el enlace de la actividad de cada juego del parque (https://... o una ruta del sitio, por ejemplo lecciones/juego1.html). Si 'url' está vacío, el juego muestra «Próximamente».",
+  "juegos": [
+    { "id": "columpios", "nombre": "Columpios", "url": "" },
+    { "id": "tobogan",   "nombre": "Tobogán",   "url": "" },
+    { "id": "subibaja",  "nombre": "Subibaja",  "url": "" },
+    { "id": "calesita",  "nombre": "Calesita",  "url": "" }
+  ]
+}
