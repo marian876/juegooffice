@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - Insertar y Eliminar</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.12);
+            --excel-green: #217346;
+            --blue: #4a9eff;
+            --green: #2ecc71;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+            --en-color: #7ec8ff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); overflow-x: hidden; line-height: 1.6; }
+        
+        /* Sticky Header */
+        header {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(15, 17, 23, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        .header-title { color: var(--excel-green); font-weight: bold; font-size: 1.2rem; }
+        .header-stats { display: flex; gap: 1rem; font-weight: bold; }
+        .stat-badge { background: var(--card); padding: 0.4rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); }
+
+        /* Navigation */
+        nav { display: flex; gap: 0.5rem; padding: 1rem; background: rgba(0,0,0,0.2); overflow-x: auto; }
+        .nav-tab {
+            padding: 0.6rem 1.2rem; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--card); color: var(--muted); cursor: pointer; font-weight: bold;
+            transition: all 0.3s ease; white-space: nowrap;
+        }
+        .nav-tab.active { background: var(--excel-green); color: white; border-color: var(--excel-green); }
+        .nav-tab.locked { opacity: 0.5; cursor: not-allowed; }
+
+        /* Main Container */
+        main { padding: 2rem 1rem; max-width: 1000px; margin: 0 auto; }
+        .section-container { display: none; animation: fadeIn 0.4s ease; }
+        .section-container.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Typography & Utils */
+        h1, h2, h3 { margin-bottom: 1rem; }
+        .text-en { color: var(--en-color); font-weight: normal; }
+        .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; background: var(--card); border: 1px solid var(--border); margin-right: 0.5rem; }
+        .lang-badge { font-size: 1.2rem; margin-right: 0.5rem; }
+
+        /* Theory Table & Cards */
+        .theory-intro { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 5px solid var(--excel-green); }
+        .table-responsive { overflow-x: auto; margin-bottom: 2rem; border-radius: 12px; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; text-align: left; background: var(--card); }
+        th { background: var(--excel-green); color: white; padding: 1rem; font-weight: bold; }
+        td { padding: 1rem; border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        
+        .tool-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .tool-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; transition: transform 0.2s; }
+        .tool-card:hover { transform: translateY(-5px); border-color: var(--excel-green); }
+        .tool-card h3 { color: white; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 1rem; }
+        .location-badge { font-family: monospace; color: var(--yellow); background: rgba(241, 196, 15, 0.1); padding: 0.3rem 0.6rem; border-radius: 6px; display: inline-block; margin-bottom: 1rem; font-size: 0.9rem;}
+
+        /* Question Layouts */
+        .question-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; margin-bottom: 1rem; }
+        .question-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+        
+        /* Options */
+        .options-grid { display: grid; gap: 1rem; }
+        .option-btn {
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px;
+            padding: 1rem; color: var(--text); text-align: left; cursor: pointer;
+            transition: all 0.2s; display: flex; align-items: center; gap: 1rem;
+        }
+        .option-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); transform: translateX(5px); }
+        .option-letter { background: var(--card); width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 1px solid var(--border); flex-shrink: 0; }
+        .option-btn.correct { background: rgba(46, 204, 113, 0.1); border-color: var(--green); }
+        .option-btn.correct .option-letter { background: var(--green); color: white; border-color: var(--green); }
+        .option-btn.wrong { background: rgba(231, 76, 60, 0.1); border-color: var(--red); }
+        .option-btn.wrong .option-letter { background: var(--red); color: white; border-color: var(--red); }
+        .option-btn:disabled { cursor: default; }
+
+        /* Buttons */
+        .btn { padding: 0.8rem 1.5rem; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; transition: all 0.2s; font-size: 1rem; }
+        .btn-primary { background: var(--excel-green); color: white; }
+        .btn-primary:hover { background: #1a5c38; }
+        .btn-next { display: none; background: var(--blue); color: white; margin-top: 1.5rem; width: 100%; font-size: 1.1rem; padding: 1rem; }
+        .btn-next.show { display: block; animation: fadeIn 0.3s; }
+
+        /* N4 Input */
+        .n4-question { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+        .n4-input-group { display: flex; gap: 1rem; margin-top: 1rem; align-items: center; flex-wrap: wrap; }
+        .formula-input {
+            background: #1a1f2e; border: 1px solid var(--border); border-radius: 8px;
+            padding: 1rem; color: #7fffc4; font-family: monospace; font-size: 1.1rem; flex-grow: 1; min-width: 200px;
+        }
+        .formula-input:focus { outline: none; border-color: var(--excel-green); }
+        .formula-input:disabled { opacity: 0.7; border-color: var(--green); color: var(--green); }
+        .n4-feedback { margin-top: 0.5rem; font-weight: bold; font-size: 0.9rem; }
+        .text-correct { color: var(--green); }
+        .text-wrong { color: var(--red); }
+        
+        .btn-verify { background: var(--blue); color: white; white-space: nowrap; }
+        .btn-verify:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Report */
+        .report-card { text-align: center; padding: 3rem 2rem; }
+        .progress-container { width: 100%; height: 20px; background: var(--card); border-radius: 10px; margin: 2rem 0; overflow: hidden; border: 1px solid var(--border); }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--excel-green), var(--green)); width: 0%; transition: width 1s ease-out; }
+        .score-huge { font-size: 4rem; font-weight: bold; color: var(--yellow); text-shadow: 0 0 20px rgba(241, 196, 15, 0.3); margin-bottom: 1rem;}
+        .glossary { text-align: left; margin-top: 2rem; background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border); }
+        .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+        .glossary-item { padding: 0.5rem; border-bottom: 1px solid var(--border); }
+        
+        .report-actions { display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; }
+        .btn-outline { background: transparent; border: 1px solid var(--text); color: var(--text); }
+        .btn-outline:hover { background: rgba(255,255,255,0.1); }
+
+        /* Floating Animation */
+        .floating-points { position: fixed; color: var(--yellow); font-weight: bold; font-size: 1.5rem; pointer-events: none; animation: floatUp 1s ease-out forwards; text-shadow: 0 2px 4px rgba(0,0,0,0.5); z-index: 1000; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-50px) scale(1.2); } }
+
+        /* N2 specific */
+        .n2-options { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 1rem; }
+        .n2-btn { background: var(--card); border: 1px solid var(--border); padding: 0.8rem 1.5rem; border-radius: 8px; color: var(--text); cursor: pointer; font-size: 1rem; transition: all 0.2s; }
+        .n2-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); border-color: var(--blue); }
+        .n2-btn.correct { background: rgba(46, 204, 113, 0.2); border-color: var(--green); color: white; }
+        .n2-btn.wrong { background: rgba(231, 76, 60, 0.2); border-color: var(--red); color: white; }
+        .n2-btn:disabled { cursor: default; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="header-title">📗 Celdas / Cells</div>
+        </div>
+        <div class="header-stats">
+            <div class="stat-badge">👤 <span id="ui-student">Alumno</span></div>
+            <div class="stat-badge">⭐ <span id="ui-points">0</span></div>
+            <div class="stat-badge" id="ui-level">🎯 Teoría</div>
+        </div>
+    </header>
+
+    <nav>
+        <div class="nav-tab active" onclick="showTab('teoria', 0)" id="tab-teoria">Teoría</div>
+        <div class="nav-tab locked" onclick="showTab('n1', 1)" id="tab-n1">🔵 Nivel 1</div>
+        <div class="nav-tab locked" onclick="showTab('n2', 2)" id="tab-n2">🟠 Nivel 2</div>
+        <div class="nav-tab locked" onclick="showTab('n3', 3)" id="tab-n3">🟡 Nivel 3</div>
+        <div class="nav-tab locked" onclick="showTab('n4', 4)" id="tab-n4">🔴 Nivel 4</div>
+    </nav>
+
+    <main>
+        <!-- TEORIA -->
+        <section id="teoria" class="section-container active">
+            <div class="theory-intro">
+                <h2>¡Controla la estructura de tu planilla! 🏗️</h2>
+                <p>Las planillas son dinámicas. A veces necesitas hacer espacio para un nuevo alumno (insertar) o quitar datos que ya no sirven sin dejar espacios en blanco (eliminar). Conocer estas herramientas de la pestaña Inicio te dará agilidad para reestructurar tus datos al instante. ¡También repasaremos algunas herramientas visuales útiles!</p>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre ES</th>
+                            <th>Nombre EN</th>
+                            <th>¿Para qué sirve?</th>
+                            <th>Ejemplo de uso</th>
+                        </tr>
+                    </thead>
+                    <tbody id="theory-table-body">
+                        <!-- Generado por JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tool-cards" id="theory-cards">
+                <!-- Generado por JS -->
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button class="btn btn-primary" style="font-size: 1.2rem; padding: 1rem 3rem;" onclick="unlockLevel(1); showTab('n1', 1)">¡Comenzar Nivel 1! 🚀</button>
+            </div>
+        </section>
+
+        <!-- NIVEL 1 -->
+        <section id="n1" class="section-container">
+            <div class="question-card">
+                <div class="question-header">
+                    <h3>¿Para qué sirve? 🤔</h3>
+                    <div class="badge">Pregunta <span id="n1-current">1</span>/5</div>
+                </div>
+                <h2 id="n1-title" style="text-align: center; margin-bottom: 2rem;"></h2>
+                <div class="options-grid" id="n1-options">
+                    <!-- Generado por JS -->
+                </div>
+                <div id="n1-feedback" style="margin-top: 1rem; font-weight: bold; text-align: center; min-height: 24px;"></div>
+                <button class="btn btn-next" id="n1-next" onclick="nextN1()">Siguiente Pregunta →</button>
+            </div>
+        </section>
+
+        <!-- NIVEL 2 -->
+        <section id="n2" class="section-container">
+            <div class="question-card">
+                <div class="question-header">
+                    <h3>¿Dónde está? 🗺️</h3>
+                    <div class="badge">Pregunta <span id="n2-current">1</span>/5</div>
+                </div>
+                <div id="n2-prompt-container" style="text-align: center; margin-bottom: 2rem; font-size: 1.2rem;">
+                    <!-- Generado por JS -->
+                </div>
+                
+                <div class="n2-options" id="n2-options-container">
+                   <!-- Generado por JS -->
+                </div>
+
+                <div id="n2-feedback" style="margin-top: 2rem; font-weight: bold; text-align: center; min-height: 24px;"></div>
+                <button class="btn btn-next" id="n2-next" onclick="nextN2()">Siguiente Pregunta →</button>
+            </div>
+        </section>
+
+        <!-- NIVEL 3 -->
+        <section id="n3" class="section-container">
+            <div class="question-card">
+                <div class="question-header">
+                    <h3>¿Cuándo usarla? 🕵️</h3>
+                    <div class="badge">Pregunta <span id="n3-current">1</span>/5</div>
+                </div>
+                <div style="font-size: 1.2rem; margin-bottom: 2rem; background: rgba(0,0,0,0.2); padding: 1.5rem; border-left: 4px solid var(--yellow); border-radius: 0 8px 8px 0;" id="n3-prompt">
+                </div>
+                <div class="options-grid" id="n3-options">
+                    <!-- Generado por JS -->
+                </div>
+                <div id="n3-feedback" style="margin-top: 1rem; font-weight: bold; text-align: center; min-height: 24px;"></div>
+                <button class="btn btn-next" id="n3-next" onclick="nextN3()">Siguiente Pregunta →</button>
+            </div>
+        </section>
+
+        <!-- NIVEL 4 -->
+        <section id="n4" class="section-container">
+            <div style="margin-bottom: 2rem; text-align: center;">
+                <h2>El Desafío Final ⌨️</h2>
+                <p>Escribe el nombre exacto de la herramienta en el idioma indicado. No te preocupes por mayúsculas o tildes.</p>
+            </div>
+            
+            <div id="n4-container">
+                <!-- Generado por JS -->
+            </div>
+
+            <div style="text-align: center; margin-top: 3rem;">
+                <button class="btn btn-primary" style="font-size: 1.2rem; padding: 1rem 3rem;" onclick="showCompletion()">📊 Ver reporte final →</button>
+            </div>
+        </section>
+
+        <!-- REPORTE -->
+        <section id="reporte" class="section-container">
+            <div class="question-card report-card">
+                <h2>¡Misión Completada! 🎉</h2>
+                <div class="score-huge"><span id="rep-total">0</span>/200</div>
+                <div id="rep-msg" style="font-size: 1.2rem; margin-bottom: 1rem;"></div>
+                
+                <div class="progress-container">
+                    <div class="progress-bar" id="rep-bar"></div>
+                </div>
+
+                <div style="display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem; flex-wrap: wrap;">
+                    <div>🔵 N1: <span id="rep-n1" class="text-correct">0</span>/40</div>
+                    <div>🟠 N2: <span id="rep-n2" class="text-correct">0</span>/40</div>
+                    <div>🟡 N3: <span id="rep-n3" class="text-correct">0</span>/40</div>
+                    <div>🔴 N4: <span id="rep-n4" class="text-correct">0</span>/80</div>
+                </div>
+
+                <div class="glossary">
+                    <h3>📚 Mini-Glosario de la Misión</h3>
+                    <div class="glossary-grid" id="glossary-grid">
+                        <!-- JS -->
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <button class="btn btn-outline" onclick="location.reload()">🔄 Reiniciar Práctica</button>
+                    <button class="btn btn-primary" onclick="window.volverAlMapa ? window.volverAlMapa() : alert('Función volverAlMapa no encontrada')">🗺️ Volver al Mapa</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- DATA ---
+        const alumnoNombre = window.EQ_ALUMNO_NOMBRE || "Alumno";
+        let state = { points: 0, level: 0, ptsN1: 0, ptsN2: 0, ptsN3: 0, ptsN4: 0 };
+        window.state = state;
+        
+        const tools = [
+            { id: 'ins_filas', es: 'Insertar filas de hoja', en: 'Insert Sheet Rows', tabES: 'Inicio', tabEN: 'Home', groupES: 'Celdas', groupEN: 'Cells', paraQue: 'Agrega una fila entera en blanco arriba de la selección, desplazando el resto hacia abajo.', uso: 'Hacer espacio para agregar un alumno nuevo entre dos existentes en una lista.' },
+            { id: 'ins_cols', es: 'Insertar columnas de hoja', en: 'Insert Sheet Columns', tabES: 'Inicio', tabEN: 'Home', groupES: 'Celdas', groupEN: 'Cells', paraQue: 'Agrega una columna entera en blanco a la izquierda de la selección.', uso: 'Añadir una columna de "Asistencia" en el medio de una planilla.' },
+            { id: 'ins_celdas', es: 'Insertar celdas', en: 'Insert Cells', tabES: 'Inicio', tabEN: 'Home', groupES: 'Celdas', groupEN: 'Cells', paraQue: 'Agrega celdas individuales y te pregunta si quieres empujar el resto de datos hacia abajo o hacia la derecha.', uso: 'Hacer un hueco pequeño en una tabla sin afectar a las otras columnas.' },
+            { id: 'elim_filas', es: 'Eliminar filas de hoja', en: 'Delete Sheet Rows', tabES: 'Inicio', tabEN: 'Home', groupES: 'Celdas', groupEN: 'Cells', paraQue: 'Borra filas enteras seleccionadas y sube los datos inferiores para rellenar el hueco.', uso: 'Quitar del registro a un alumno que se cambió de colegio.' },
+            { id: 'elim_cols', es: 'Eliminar columnas de hoja', en: 'Delete Sheet Columns', tabES: 'Inicio', tabEN: 'Home', groupES: 'Celdas', groupEN: 'Cells', paraQue: 'Borra columnas enteras y desplaza las columnas de la derecha hacia la izquierda.', uso: 'Borrar una columna de "Teléfono fijo" que ya no se utiliza.' },
+            { id: 'elim_celdas', es: 'Eliminar celdas', en: 'Delete Cells', tabES: 'Inicio', tabEN: 'Home', groupES: 'Celdas', groupEN: 'Cells', paraQue: 'Borra celdas específicas y te pregunta cómo rellenar el espacio (moviendo celdas arriba o izquierda).', uso: 'Quitar un dato erróneo suelto y subir el resto de la lista de esa columna.' },
+            { id: 'combinar', es: 'Combinar y centrar', en: 'Merge & Center', tabES: 'Inicio', tabEN: 'Home', groupES: 'Alineación', groupEN: 'Alignment', paraQue: 'Une varias celdas en una sola celda grande y centra el texto.', uso: 'Crear el título principal de la boleta de calificaciones.' },
+            { id: 'ajustar', es: 'Ajustar texto', en: 'Wrap Text', tabES: 'Inicio', tabEN: 'Home', groupES: 'Alineación', groupEN: 'Alignment', paraQue: 'Hace que el texto largo se muestre en varias líneas dentro de la misma celda.', uso: 'Evitar que una observación larga tape a la celda de al lado.' },
+            { id: 'form_cond', es: 'Formato condicional', en: 'Conditional Formatting', tabES: 'Inicio', tabEN: 'Home', groupES: 'Estilos', groupEN: 'Styles', paraQue: 'Cambia el color o formato de una celda automáticamente según su valor.', uso: 'Pintar de rojo automáticamente las notas menores a 6.' }
+        ];
+
+        // N1 Questions
+        const q1 = [
+            {
+                lang: 'es', tool: tools[0], // Insertar filas
+                correct: 'Agrega una fila entera en blanco arriba de la selección.',
+                wrong: ['Borra el contenido de una fila.', 'Combina todas las celdas de una fila.', 'Agrega una nueva hoja al libro de Excel.']
+            },
+            {
+                lang: 'en', tool: tools[4], // Eliminar columnas
+                correct: 'Borra columnas enteras y desplaza las columnas de la derecha hacia la izquierda.',
+                wrong: ['Oculta la columna para que no se imprima.', 'Elimina solo el texto, dejando el color de fondo.', 'Agrega una columna en blanco a la derecha.']
+            },
+            {
+                lang: 'es', tool: tools[2], // Insertar celdas
+                correct: 'Agrega celdas sueltas y empuja los demás datos hacia abajo o a la derecha.',
+                wrong: ['Inserta una fila completa.', 'Combina la celda actual con la de abajo.', 'Cambia el color de la celda.']
+            },
+            {
+                lang: 'en', tool: tools[8], // Formato Condicional (Repaso)
+                correct: 'Cambia el color o formato de una celda automáticamente según su valor.',
+                wrong: ['Convierte un texto a número automáticamente.', 'Borra las reglas aplicadas en la hoja.', 'Inserta un gráfico de barras.']
+            },
+            {
+                lang: 'es', tool: tools[5], // Eliminar celdas
+                correct: 'Borra celdas específicas y rellena el espacio moviendo otras celdas.',
+                wrong: ['Borra una fila entera.', 'Elimina el formato pero deja el texto.', 'Oculta la celda seleccionada.']
+            }
+        ];
+
+        // N2 Questions (Modified: Language specific, asks for Tab or Group)
+        const q2 = [
+            {
+                lang: 'es', toolName: tools[1].es, askFor: 'grupo', // Insertar columnas
+                correct: 'Celdas', options: ['Celdas', 'Estilos', 'Alineación', 'Edición']
+            },
+            {
+                lang: 'en', toolName: tools[3].en, askFor: 'pestaña', // Delete Sheet Rows
+                correct: 'Home', options: ['Home', 'Insert', 'Page Layout', 'Data']
+            },
+            {
+                lang: 'es', toolName: tools[6].es, askFor: 'grupo', // Combinar y centrar (Repaso)
+                correct: 'Alineación', options: ['Alineación', 'Celdas', 'Fuente', 'Estilos']
+            },
+            {
+                lang: 'en', toolName: tools[2].en, askFor: 'grupo', // Insert cells
+                correct: 'Cells', options: ['Cells', 'Alignment', 'Styles', 'Editing']
+            },
+            {
+                lang: 'es', toolName: tools[5].es, askFor: 'pestaña', // Eliminar celdas
+                correct: 'Inicio', options: ['Inicio', 'Insertar', 'Vista', 'Fórmulas']
+            }
+        ];
+
+        // N3 Questions
+        const q3 = [
+            {
+                lang: 'es', prompt: 'Se inscribió un nuevo alumno llamado "Martínez" y la lista está en orden alfabético. Hay que meterlo entre "López" y "Núñez". ¿Qué herramienta usas?',
+                correct: tools[0], // Insertar fila
+                wrong: [tools[1], tools[2]]
+            },
+            {
+                lang: 'en', prompt: 'A student left the institute. You need to remove the entire grade record from the table without leaving a blank row.',
+                correct: tools[3], // Eliminar fila
+                wrong: [tools[5], tools[4]]
+            },
+            {
+                lang: 'es', prompt: '¡Olvidaste pedir el DNI! Tienes que crear un espacio vertical entre la información de "Nombre" y la de "Fecha de Nacimiento" para todos los alumnos.',
+                correct: tools[1], // Insertar columna
+                wrong: [tools[0], tools[7]]
+            },
+            {
+                lang: 'en', prompt: 'The principal wants failing grades (below 6) to stand out in red at a glance.',
+                correct: tools[8], // Formato condicional
+                wrong: [tools[6], tools[7]]
+            },
+            {
+                lang: 'es', prompt: 'Por error escribiste un dato extra en una celda y todos los datos debajo de esa columna quedaron desfasados. Necesitas quitar esa única celda y subir el resto.',
+                correct: tools[5], // Eliminar celdas
+                wrong: [tools[3], tools[4]]
+            }
+        ];
+
+        // N4 Questions
+        const q4 = [
+            { lang: 'es', tool: tools[0], answer: 'insertar filas de hoja', alts: ['insertar filas', 'insertar fila de hoja', 'insertar fila'] },
+            { lang: 'en', tool: tools[4], answer: 'delete sheet columns', alts: ['delete columns', 'delete sheet column', 'delete column'] },
+            { lang: 'es', tool: tools[5], answer: 'eliminar celdas', alts: ['borrar celdas', 'eliminar celda'] },
+            { lang: 'en', tool: tools[2], answer: 'insert cells', alts: ['insert cell'] },
+            { lang: 'es', tool: tools[6], answer: 'combinar y centrar', alts: ['combinar celdas', 'combinar'] } // Repaso
+        ];
+        let n4State = [false, false, false, false, false];
+
+        // --- INIT ---
+        document.getElementById('ui-student').innerText = alumnoNombre;
+        initTheory();
+        initN4();
+
+        // --- UTILS ---
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function normalizeString(str) {
+            return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ");
+        }
+
+        function showTab(tabId, levelIndex) {
+            if (levelIndex > state.level && levelIndex !== 0) return;
+            document.querySelectorAll('.section-container').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            
+            // CORRECCIÓN: Verificamos que el botón de la pestaña exista antes de intentar modificarlo
+            // (El "reporte final" no tiene pestaña en la barra superior de navegación)
+            const navTabBtn = document.getElementById(`tab-${tabId}`);
+            if (navTabBtn) {
+                navTabBtn.classList.add('active');
+            }
+            
+            const titles = ['🎯 Teoría', '🔵 Nivel 1', '🟠 Nivel 2', '🟡 Nivel 3', '🔴 Nivel 4', '📊 Reporte'];
+            document.getElementById('ui-level').innerText = titles[levelIndex];
+
+            if (tabId === 'n1' && state.level === 1 && state.ptsN1 === 0) loadN1();
+            if (tabId === 'n2' && state.level === 2 && state.ptsN2 === 0) loadN2();
+            if (tabId === 'n3' && state.level === 3 && state.ptsN3 === 0) loadN3();
+        }
+
+        function unlockLevel(levelIndex) {
+            state.level = Math.max(state.level, levelIndex);
+            const tabs = ['teoria', 'n1', 'n2', 'n3', 'n4'];
+            for(let i=1; i<=state.level; i++) {
+                if(i < tabs.length) {
+                    document.getElementById(`tab-${tabs[i]}`).classList.remove('locked');
+                }
+            }
+        }
+
+        function addPoints(pts, element) {
+            state.points += pts;
+            document.getElementById('ui-points').innerText = state.points;
+            if (element) {
+                const rect = element.getBoundingClientRect();
+                const floating = document.createElement('div');
+                floating.className = 'floating-points';
+                floating.innerText = `+${pts} ⭐`;
+                floating.style.left = `${rect.left + rect.width/2}px`;
+                floating.style.top = `${rect.top}px`;
+                document.body.appendChild(floating);
+                setTimeout(() => floating.remove(), 1000);
+            }
+        }
+
+        // --- TEORIA ---
+        function initTheory() {
+            const tBody = document.getElementById('theory-table-body');
+            const cards = document.getElementById('theory-cards');
+            
+            // Filtramos para mostrar en teoría SOLO Insertar y Eliminar (índices 0 al 5)
+            const theoryTools = tools.slice(0, 6);
+            
+            theoryTools.forEach(t => {
+                tBody.innerHTML += `
+                    <tr>
+                        <td style="font-weight:bold;">${t.es}</td>
+                        <td class="text-en">${t.en}</td>
+                        <td>${t.paraQue}</td>
+                        <td><i>${t.uso}</i></td>
+                    </tr>
+                `;
+                cards.innerHTML += `
+                    <div class="tool-card">
+                        <h3>${t.es} <br><span class="text-en" style="font-size:0.9rem;">${t.en}</span></h3>
+                        <div class="location-badge">📍 ${t.tabES} / ${t.tabEN} &gt; ${t.groupES} / ${t.groupEN}</div>
+                        <p style="margin-bottom:0.5rem; font-size:0.9rem;">${t.paraQue}</p>
+                        <p style="color:var(--muted); font-size:0.85rem;">📝 <b>Ejemplo:</b> ${t.uso}</p>
+                    </div>
+                `;
+            });
+            
+            const glGrid = document.getElementById('glossary-grid');
+            theoryTools.forEach(t => {
+                glGrid.innerHTML += `<div class="glossary-item"><b>${t.es}</b> <br><span class="text-en">${t.en}</span></div>`;
+            });
+        }
+
+        // --- NIVEL 1 ---
+        let currentN1 = 0;
+        function loadN1() {
+            if(currentN1 >= q1.length) {
+                unlockLevel(2);
+                showTab('n2', 2);
+                confetti();
+                return;
+            }
+            const q = q1[currentN1];
+            document.getElementById('n1-current').innerText = currentN1 + 1;
+            
+            const flag = q.lang === 'es' ? '🇪🇸' : '🇺🇸';
+            document.getElementById('n1-title').innerHTML = `<span class="lang-badge">${flag}</span> ${q.tool.es} <br><span class="text-en" style="font-size:1.2rem;">${q.tool.en}</span>`;
+            
+            const options = shuffle([{t:q.correct, c:true}, ...q.wrong.map(w => ({t:w, c:false}))]);
+            const letters = ['A', 'B', 'C', 'D'];
+            
+            let html = '';
+            options.forEach((opt, idx) => {
+                html += `<button class="option-btn" onclick="checkN1(${opt.c}, this)" id="n1-opt-${idx}">
+                            <div class="option-letter">${letters[idx]}</div>
+                            <div>${opt.t}</div>
+                         </button>`;
+            });
+            document.getElementById('n1-options').innerHTML = html;
+            document.getElementById('n1-feedback').innerText = '';
+            document.getElementById('n1-next').classList.remove('show');
+        }
+
+        function checkN1(isCorrect, btn) {
+            document.querySelectorAll('#n1-options .option-btn').forEach(b => b.disabled = true);
+            const feedback = document.getElementById('n1-feedback');
+            
+            if(isCorrect) {
+                btn.classList.add('correct');
+                feedback.innerText = "¡Correcto! Excelente.";
+                feedback.style.color = "var(--green)";
+                addPoints(8, btn);
+                state.ptsN1 += 8;
+            } else {
+                btn.classList.add('wrong');
+                feedback.innerText = "Incorrecto. Repasa la teoría.";
+                feedback.style.color = "var(--red)";
+            }
+            document.getElementById('n1-next').classList.add('show');
+        }
+
+        function nextN1() { currentN1++; loadN1(); }
+
+        // --- NIVEL 2 (Modified) ---
+        let currentN2 = 0;
+        function loadN2() {
+            if(currentN2 >= q2.length) {
+                unlockLevel(3);
+                showTab('n3', 3);
+                confetti();
+                return;
+            }
+            const q = q2[currentN2];
+            document.getElementById('n2-current').innerText = currentN2 + 1;
+            
+            const flag = q.lang === 'es' ? '🇪🇸' : '🇺🇸';
+            const locationType = q.askFor === 'pestaña' ? 'la pestaña (tab)' : 'el grupo';
+            
+            document.getElementById('n2-prompt-container').innerHTML = `
+                <span class="lang-badge">${flag}</span> Para encontrar la herramienta <b>"${q.toolName}"</b>,<br> ¿qué <b>${locationType}</b> debes seleccionar?
+            `;
+            
+            const options = shuffle([...q.options]);
+            let html = '';
+            options.forEach(opt => {
+                const isCorrect = opt === q.correct;
+                html += `<button class="n2-btn" onclick="checkN2(${isCorrect}, this)">${opt}</button>`;
+            });
+            
+            document.getElementById('n2-options-container').innerHTML = html;
+            document.getElementById('n2-feedback').innerText = '';
+            document.getElementById('n2-next').classList.remove('show');
+        }
+
+        function checkN2(isCorrect, btn) {
+            document.querySelectorAll('.n2-btn').forEach(b => b.disabled = true);
+            const feedback = document.getElementById('n2-feedback');
+            
+            if(isCorrect) {
+                btn.classList.add('correct');
+                feedback.innerText = "¡Ubicación correcta!";
+                feedback.style.color = "var(--green)";
+                addPoints(8, btn);
+                state.ptsN2 += 8;
+            } else {
+                btn.classList.add('wrong');
+                feedback.innerText = "Ubicación incorrecta.";
+                feedback.style.color = "var(--red)";
+            }
+            document.getElementById('n2-next').classList.add('show');
+        }
+
+        function nextN2() { currentN2++; loadN2(); }
+
+        // --- NIVEL 3 ---
+        let currentN3 = 0;
+        function loadN3() {
+            if(currentN3 >= q3.length) {
+                unlockLevel(4);
+                showTab('n4', 4);
+                confetti();
+                return;
+            }
+            const q = q3[currentN3];
+            document.getElementById('n3-current').innerText = currentN3 + 1;
+            
+            const flag = q.lang === 'es' ? '🇪🇸' : '🇺🇸';
+            document.getElementById('n3-prompt').innerHTML = `<span class="lang-badge">${flag}</span> ${q.prompt}`;
+            
+            const options = shuffle([{t:q.correct, c:true}, ...q.wrong.map(w => ({t:w, c:false}))]);
+            const letters = ['A', 'B', 'C'];
+            
+            let html = '';
+            options.forEach((opt, idx) => {
+                const toolName = q.lang === 'es' ? opt.t.es : opt.t.en;
+                const toolOther = q.lang === 'es' ? opt.t.en : opt.t.es;
+                html += `<button class="option-btn" onclick="checkN3(${opt.c}, this)" id="n3-opt-${idx}">
+                            <div class="option-letter">${letters[idx]}</div>
+                            <div><b>${toolName}</b> <span class="text-en">/ ${toolOther}</span></div>
+                         </button>`;
+            });
+            document.getElementById('n3-options').innerHTML = html;
+            document.getElementById('n3-feedback').innerText = '';
+            document.getElementById('n3-next').classList.remove('show');
+        }
+
+        function checkN3(isCorrect, btn) {
+            document.querySelectorAll('#n3-options .option-btn').forEach(b => b.disabled = true);
+            const feedback = document.getElementById('n3-feedback');
+            
+            if(isCorrect) {
+                btn.classList.add('correct');
+                feedback.innerText = "¡Decisión correcta!";
+                feedback.style.color = "var(--green)";
+                addPoints(8, btn);
+                state.ptsN3 += 8;
+            } else {
+                btn.classList.add('wrong');
+                feedback.innerText = "Herramienta equivocada para este caso.";
+                feedback.style.color = "var(--red)";
+            }
+            document.getElementById('n3-next').classList.add('show');
+        }
+
+        function nextN3() { currentN3++; loadN3(); }
+
+        // --- NIVEL 4 ---
+        function initN4() {
+            const container = document.getElementById('n4-container');
+            let html = '';
+            q4.forEach((q, i) => {
+                const flag = q.lang === 'es' ? '🇪🇸' : '🇺🇸';
+                html += `
+                    <div class="n4-question">
+                        <p><span class="lang-badge">${flag}</span> ¿Cómo se llama esta herramienta? <i>(${q.tool.paraQue})</i></p>
+                        <div class="n4-input-group">
+                            <input type="text" id="n4-input-${i}" class="formula-input" placeholder="Escribe aquí...">
+                            <button id="n4-btn-${i}" class="btn btn-verify" onclick="verificarN4(${i})">Verificar</button>
+                        </div>
+                        <div id="n4-feedback-${i}" class="n4-feedback"></div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function verificarN4(index) {
+            if (n4State[index]) return; // already solved
+
+            const input = document.getElementById(`n4-input-${index}`);
+            const feedback = document.getElementById(`n4-feedback-${index}`);
+            const btn = document.getElementById(`n4-btn-${index}`);
+            const q = q4[index];
+            
+            const userVal = normalizeString(input.value);
+            const isCorrect = userVal === normalizeString(q.answer) || q.alts.some(a => userVal === normalizeString(a));
+
+            if (isCorrect) {
+                n4State[index] = true;
+                input.disabled = true;
+                btn.style.display = 'none';
+                feedback.innerHTML = `✓ ${q.tool.es} / <span class="text-en">${q.tool.en}</span>`;
+                feedback.className = 'n4-feedback text-correct';
+                addPoints(16, input);
+                state.ptsN4 += 16;
+                
+                if(n4State.every(x => x)) confetti(); // All correct
+            } else {
+                feedback.innerText = "Incorrecto. Intenta de nuevo.";
+                feedback.className = 'n4-feedback text-wrong';
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        // --- REPORTE ---
+        function showCompletion() {
+            unlockLevel(5); // Desbloqueamos el nivel 5 (Reporte) para que showTab lo permita
+            showTab('reporte', 5);
+            
+            document.getElementById('rep-n1').innerText = state.ptsN1;
+            document.getElementById('rep-n2').innerText = state.ptsN2;
+            document.getElementById('rep-n3').innerText = state.ptsN3;
+            document.getElementById('rep-n4').innerText = state.ptsN4;
+            
+            // Animación del puntaje total para evitar bloqueos visuales en el DOM
+            const targetScore = state.points;
+            const scoreSpan = document.getElementById('rep-total');
+            let currentScore = 0;
+            
+            if (targetScore > 0) {
+                const interval = setInterval(() => {
+                    currentScore += Math.ceil(targetScore / 20); // 20 frames de animación
+                    if (currentScore >= targetScore) {
+                        currentScore = targetScore;
+                        clearInterval(interval);
+                    }
+                    scoreSpan.innerText = currentScore;
+                }, 40);
+            } else {
+                scoreSpan.innerText = 0;
+            }
+            
+            const pct = (targetScore / 200) * 100;
+            setTimeout(() => { document.getElementById('rep-bar').style.width = `${pct}%`; }, 100);
+            
+            let msg = "";
+            if(targetScore >= 180) msg = "¡Nivel Experto MOS! Dominas la estructura de Excel perfectamente. 🏆";
+            else if(targetScore >= 140) msg = "¡Muy buen trabajo! Tienes bases sólidas. 👍";
+            else if(targetScore >= 100) msg = "Aprobado, pero te sugiero repasar la teoría. 📚";
+            else msg = "Necesitas más práctica. ¡No te rindas, vuelve a intentarlo! 💪";
+            
+            document.getElementById('rep-msg').innerText = msg;
+            if(targetScore >= 180) confetti();
+        }
+
+        // --- CONFETTI ---
+        function confetti() {
+            const colors = ['#217346', '#4a9eff', '#2ecc71', '#f1c40f'];
+            for(let i=0; i<50; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.width = '10px'; conf.style.height = '10px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-10px';
+                conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                conf.style.zIndex = '9999';
+                conf.style.pointerEvents = 'none';
+                document.body.appendChild(conf);
+                
+                const duration = Math.random() * 2 + 1;
+                conf.animate([
+                    { transform: 'translate3d(0,0,0) rotateX(0) rotateY(0)', opacity: 1 },
+                    { transform: `translate3d(${Math.random()*200-100}px, 100vh, 0) rotateX(360deg) rotateY(360deg)`, opacity: 0 }
+                ], { duration: duration * 1000, easing: 'cubic-bezier(.37,0,.63,1)' });
+                
+                setTimeout(() => conf.remove(), duration * 1000);
+            }
+        }
+    </script>
+</body>
+</html>

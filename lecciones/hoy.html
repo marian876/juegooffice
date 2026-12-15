@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - Función HOY</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.12);
+            --green: #2ecc71;
+            --excel-green: #217346;
+            --blue: #4a9eff;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Header Styles */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15, 17, 23, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-brand { display: flex; align-items: center; gap: 10px; font-weight: bold; }
+        .header-stats { display: flex; gap: 15px; }
+        .stat-pill {
+            background: var(--card);
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            justify-content: center;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .tab-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            text-align: center;
+            font-weight: 600;
+            max-width: 150px;
+        }
+
+        .tab-btn.active { color: var(--text); border-color: var(--blue); background: rgba(74, 158, 255, 0.1); }
+        .tab-btn.locked { opacity: 0.4; cursor: not-allowed; }
+        .tab-btn.n1.active { border-color: var(--blue); }
+        .tab-btn.n2.active { border-color: var(--yellow); }
+        .tab-btn.n3.active { border-color: var(--red); }
+
+        /* Main Layout */
+        .container { max-width: 800px; margin: 0 auto; padding: 0 20px 100px; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--blue);
+        }
+
+        /* Theory Styles */
+        .syntax-box {
+            background: rgba(33, 115, 70, 0.15);
+            font-family: 'Consolas', monospace;
+            padding: 15px;
+            border-radius: 8px;
+            color: #7fffc4;
+            font-size: 1.2rem;
+            margin: 10px 0;
+            border: 1px solid rgba(127, 255, 196, 0.2);
+        }
+
+        .formula-display {
+            background: #1a1f2e;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Consolas', monospace;
+            margin: 8px 0;
+            display: inline-block;
+            width: 100%;
+        }
+        .f-name { color: #dcdcaa; }
+
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.9rem;
+        }
+        .excel-table th { background: var(--excel-green); color: white; padding: 8px; text-align: left; }
+        .excel-table td { border: 1px solid var(--border); padding: 8px; }
+        .excel-table tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+
+        /* Quiz Styles */
+        .option-btn {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            color: var(--text);
+        }
+        .option-btn:hover:not(.disabled) { background: rgba(255, 255, 255, 0.08); }
+        .option-circle {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        .option-btn.correct { background: rgba(46, 204, 113, 0.2); border-color: var(--green); }
+        .option-btn.wrong { background: rgba(231, 76, 60, 0.2); border-color: var(--red); }
+
+        .formula-input {
+            background: #1a1f2e;
+            border: 1px solid var(--border);
+            color: #7fffc4;
+            font-family: 'Consolas', monospace;
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .feedback-msg { padding: 10px; border-radius: 8px; margin-top: 10px; font-weight: bold; }
+        .feedback-msg.correct { color: var(--green); }
+        .feedback-msg.wrong { color: var(--red); }
+
+        .btn-primary {
+            background: var(--excel-green);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.3s;
+        }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Report Styles */
+        .score-badge {
+            background: rgba(241, 196, 15, 0.2);
+            color: var(--yellow);
+            font-size: 3rem;
+            font-weight: bold;
+            padding: 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 20px 0;
+        }
+        .progress-container {
+            background: var(--border);
+            height: 12px;
+            border-radius: 6px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--green);
+            width: 0%;
+            transition: width 1s ease-out;
+        }
+
+        /* Floating Animation */
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+        .floating-pts {
+            position: fixed;
+            color: var(--yellow);
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 1000;
+            animation: floatUp 1s forwards;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-brand">📗 HOY</div>
+        <div id="alumno-display" style="color: var(--muted); font-size: 0.9rem;"></div>
+        <div class="header-stats">
+            <div class="stat-pill">⭐ <span id="puntos-display">0</span></div>
+            <div class="stat-pill">🎯 Nivel <span id="nivel-display">1</span></div>
+        </div>
+    </header>
+
+    <nav class="nav-tabs">
+        <div class="tab-btn active" onclick="showTab('teoria')" id="tab-teoria">Teoría</div>
+        <div class="tab-btn locked" onclick="showTab('n1')" id="tab-n1">🔵 Nivel 1</div>
+        <div class="tab-btn locked" onclick="showTab('n2')" id="tab-n2">🟡 Nivel 2</div>
+        <div class="tab-btn locked" onclick="showTab('n3')" id="tab-n3">🔴 Nivel 3</div>
+    </nav>
+
+    <main class="container">
+        <!-- TEORÍA -->
+        <section id="content-teoria">
+            <div class="card">
+                <div class="card-title">💡 ¿Sabías que Excel tiene un reloj interno que nunca se detiene?</div>
+                <p>Imagina que tienes un calendario mágico en la pared de tu cuarto que, cada vez que te despiertas, marca automáticamente con un círculo el día actual. No tienes que hacer nada, el calendario simplemente <strong>sabe</strong> qué día es hoy.</p>
+                <p>En Excel, la función <strong>HOY</strong> es ese calendario. Es una función especial que le pide al sistema la fecha actual.</p>
+                <p>Se usa para calcular edades, ver cuántos días faltan para un examen o saber si una entrega está atrasada de forma automática.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">⚙️ Sintaxis de la función</div>
+                <div class="syntax-box">=HOY()</div>
+                <p style="margin-top:10px;">¡Es súper simple! No lleva nada dentro de los paréntesis.</p>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <div style="flex:1; background: rgba(74, 158, 255, 0.1); padding: 10px; border-radius: 8px; border: 1px solid var(--blue);">
+                        <strong style="color: var(--blue);">Argumentos:</strong> Ninguno.
+                    </div>
+                    <div style="flex:1; background: rgba(46, 204, 113, 0.1); padding: 10px; border-radius: 8px; border: 1px solid var(--green);">
+                        <strong style="color: var(--green);">Resultado:</strong> La fecha actual.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📊 Tabla de Datos: Registro del Colegio</div>
+                <table class="excel-table" id="tabla-referencia">
+                    <thead>
+                        <tr>
+                            <th>Celda</th>
+                            <th>Alumno</th>
+                            <th>Actividad</th>
+                            <th>Fecha Límite</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>A2</td><td>Mateo</td><td>Proyecto Historia</td><td>20/04/2026</td></tr>
+                        <tr><td>A3</td><td>Valentina</td><td>Taller de Arte</td><td>15/05/2026</td></tr>
+                        <tr><td>A4</td><td>Lucas</td><td>Examen Matemática</td><td>10/04/2026</td></tr>
+                        <tr><td>A5</td><td>Sofía</td><td>Feria de Ciencias</td><td>01/06/2026</td></tr>
+                        <tr><td>A6</td><td>Tiago</td><td>Torneo de Vóley</td><td>22/04/2026</td></tr>
+                        <tr><td>A7</td><td>Lucía</td><td>Entrega de Informe</td><td>18/04/2026</td></tr>
+                    </tbody>
+                </table>
+                <p style="font-size: 0.9rem; color: var(--yellow); background: rgba(241, 196, 15, 0.1); padding: 10px; border-radius: 8px; border: 1px solid var(--yellow);">
+                    ⚠️ <strong>IMPORTANTE:</strong> Para todos los ejercicios, asumiremos que hoy es <strong>15/04/2026</strong>.
+                </p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🚀 Ejemplos Prácticos</div>
+                <div class="formula-display">
+                    <span class="f-name">=HOY()</span><br>
+                    <small style="color: var(--muted);">Devuelve: 15/04/2026 (La fecha de hoy).</small>
+                </div>
+                <div class="formula-display">
+                    <span class="f-name">=HOY() + 5</span><br>
+                    <small style="color: var(--muted);">Devuelve: 20/04/2026 (Fecha límite de Mateo).</small>
+                </div>
+                <div class="formula-display">
+                    <span class="f-name">=D2 - HOY()</span><br>
+                    <small style="color: var(--muted);">Si D2 es "20/04/2026", devuelve: 5 (Días que faltan).</small>
+                </div>
+            </div>
+
+            <button class="btn-primary" style="width: 100%; font-size: 1.1rem;" onclick="unlockLevel(1)">Empezar Desafíos →</button>
+        </section>
+
+        <!-- NIVEL 1 -->
+        <section id="content-n1" class="hidden">
+            <div class="card" style="border-left: 4px solid var(--blue);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: var(--blue); font-weight: bold;">NIVEL 1: CÁLCULO MENTAL</span>
+                    <span style="background: var(--yellow); color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">HOY = 15/04/2026</span>
+                </div>
+                <p>Observa la fórmula y dinos qué resultado mostraría Excel.</p>
+            </div>
+            <div id="quiz1-container"></div>
+        </section>
+
+        <!-- NIVEL 2 -->
+        <section id="content-n2" class="hidden">
+            <div class="card" style="border-left: 4px solid var(--yellow);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: var(--yellow); font-weight: bold;">NIVEL 2: ELIGE LA FÓRMULA</span>
+                    <span style="background: var(--yellow); color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">HOY = 15/04/2026</span>
+                </div>
+                <p>Lee el problema y selecciona la fórmula correcta.</p>
+            </div>
+            <div id="quiz2-container"></div>
+        </section>
+
+        <!-- NIVEL 3 -->
+        <section id="content-n3" class="hidden">
+            <div class="card" style="border-left: 4px solid var(--red);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: var(--red); font-weight: bold;">NIVEL 3: EXPERTO EN FECHAS</span>
+                    <span style="background: var(--yellow); color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">HOY = 15/04/2026</span>
+                </div>
+                <p>Escribe la fórmula exacta para cada caso. ¡Cuidado con los paréntesis!</p>
+            </div>
+            <div id="quiz3-container"></div>
+            <button class="btn-primary" style="width: 100%; background: #444;" onclick="showCompletion()">📊 Ver reporte final →</button>
+        </section>
+
+        <!-- REPORTE FINAL -->
+        <section id="content-reporte" class="hidden">
+            <div class="card" style="text-align: center;">
+                <h1 id="reporte-titulo" style="margin-bottom: 10px;"></h1>
+                <div class="score-badge" id="reporte-puntos">0</div>
+                <p style="color: var(--muted); margin-bottom: 20px;">Puntaje total obtenido</p>
+                
+                <div style="text-align: left; margin: 20px 0;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>Nivel 1: Conceptos</span>
+                        <span id="reporte-n1">0/50</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>Nivel 2: Aplicación</span>
+                        <span id="reporte-n2">0/50</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>Nivel 3: Escritura</span>
+                        <span id="reporte-n3">0/100</span>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-bar" id="final-progress"></div>
+                </div>
+
+                <div id="reporte-mensaje" style="font-weight: bold; font-size: 1.2rem; margin: 20px 0;"></div>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button class="btn-primary" onclick="location.reload()" id="btn-restart">🔄 Reiniciar lección</button>
+                    <button class="btn-primary" style="background: var(--blue);" onclick="window.volverAlMapa()">🗺️ Volver al mapa</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <canvas id="confetti-canvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000;"></canvas>
+
+    <script>
+        // ESTADO GLOBAL
+        let state = {
+            name: window.EQ_ALUMNO_NOMBRE || "Alumno",
+            points: 0,
+            level: 1,
+            ptsN1: 0,
+            ptsN2: 0,
+            ptsN3: 0,
+            currentQ: 0
+        };
+        window.state = state;
+
+        // CONTENIDO EDUCATIVO (FECHA BASE: 15/04/2026)
+        const q1 = [
+            { f: "=HOY()", options: ["15/04/2026", "15/05/2024", "HOY", "15-abr"], correct: 0 },
+            { f: "=HOY() + 1", options: ["15/04/2026", "16/04/2026", "14/04/2026", "Error"], correct: 1 },
+            { f: "=HOY() - 5", options: ["20/04/2026", "10/04/2026", "15/04/2021", "5"], correct: 1 },
+            { f: "=D2 - HOY()", note: "D2 es 20/04/2026", options: ["20", "15", "5", "05-abr"], correct: 2 },
+            { f: "=HOY() + 30", options: ["15/05/2026", "14/05/2026", "30/04/2026", "15/04/2056"], correct: 0 }
+        ];
+
+        const q2 = [
+            { p: "¿Qué fórmula usarías para saber cuántos días faltan para el Torneo de Vóley (D6 = 22/04/2026)?", options: ["=HOY()-D6", "=D6-HOY()", "=D6+HOY()"], correct: 1 },
+            { p: "¿Cuál es la forma correcta de insertar la fecha actual en una celda?", options: ["=HOY(FECHA)", "=HOY", "=HOY()"], correct: 2 },
+            { p: "Si hoy es 15/04/2026, ¿cómo calculas la fecha que será dentro de exactamente una semana?", options: ["=HOY()+7", "=HOY(7)", "=FECHA()+7"], correct: 0 },
+            { p: "Sofía (A5) tiene su feria el 01/06/2026. ¿Cómo calculamos los días que faltan?", options: ["=HOY()-D5", "=D5-HOY()", "=D5-15/04/2026"], correct: 1 },
+            { p: "¿Cómo calculas cuántos días pasaron desde el Examen de Lucas (D4 = 10/04/2026)?", options: ["=HOY()-D4", "=D4-HOY()", "=HOY()+D4"], correct: 0 }
+        ];
+
+        const q3 = [
+            { p: "Muestra simplemente la fecha actual (15/04/2026) en una celda.", ans: "=hoy()", alts: ["hoy()", "= hoy ()"] },
+            { p: "Calcula qué fecha será dentro de 10 días a partir de hoy.", ans: "=hoy()+10", alts: ["hoy()+10", "= hoy () + 10"] },
+            { p: "Resta la fecha de hoy a la celda D7 (Entrega de Lucía) para saber los días restantes.", ans: "=d7-hoy()", alts: ["d7-hoy()", "= d7 - hoy ()"] },
+            { p: "Calcula qué fecha fue hace exactamente un mes (30 días).", ans: "=hoy()-30", alts: ["hoy()-30", "= hoy () - 30"] },
+            { p: "Calcula la diferencia de días entre el Taller de Valentina (D3) y el de Mateo (D2).", ans: "=d3-d2", alts: ["d3-d2"] }
+        ];
+
+        // INICIALIZACIÓN
+        window.onload = () => {
+            document.getElementById('alumno-display').innerText = `Hola, ${state.name}`;
+            buildQuiz1();
+            buildQuiz2();
+            buildQuiz3();
+        };
+
+        function showTab(id) {
+            if (id === 'n2' && state.level < 2) return;
+            if (id === 'n3' && state.level < 3) return;
+
+            document.querySelectorAll('section[id^="content-"]').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`content-${id}`).classList.remove('hidden');
+            document.getElementById(`tab-${id}`).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        // Función corregida para desbloquear nivel específico
+        function unlockLevel(lv) {
+            const tab = document.getElementById(`tab-n${lv}`);
+            if (tab) tab.classList.remove('locked');
+            showTab(`n${lv}`);
+        }
+
+        // BUILDERS
+        function buildQuiz1() {
+            const container = document.getElementById('quiz1-container');
+            const q = q1[state.currentQ];
+            container.innerHTML = `
+                <div class="card">
+                    <div class="formula-display"><span class="f-name">${q.f}</span></div>
+                    ${q.note ? `<p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">📌 ${q.note}</p>` : ''}
+                    <div id="options1">
+                        ${q.options.map((opt, i) => `
+                            <button class="option-btn" onclick="checkQ1(${i})">
+                                <div class="option-circle">${String.fromCharCode(65 + i)}</div>
+                                <span>${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="feedback1" class="hidden"></div>
+                    <button id="btn-next1" class="btn-primary hidden" style="width:100%; margin-top:15px;" onclick="nextQ1()">Siguiente Pregunta</button>
+                </div>
+            `;
+        }
+
+        function buildQuiz2() {
+            const container = document.getElementById('quiz2-container');
+            const q = q2[state.currentQ];
+            container.innerHTML = `
+                <div class="card">
+                    <p style="margin-bottom:15px;"><strong>Problema:</strong> ${q.p}</p>
+                    <div id="options2">
+                        ${q.options.map((opt, i) => `
+                            <button class="option-btn" onclick="checkQ2(${i})">
+                                <div class="option-circle">${String.fromCharCode(65 + i)}</div>
+                                <code>${opt}</code>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="feedback2" class="hidden"></div>
+                    <button id="btn-next2" class="btn-primary hidden" style="width:100%; margin-top:15px;" onclick="nextQ2()">Siguiente Pregunta</button>
+                </div>
+            `;
+        }
+
+        function buildQuiz3() {
+            const container = document.getElementById('quiz3-container');
+            container.innerHTML = q3.map((q, i) => `
+                <div class="card">
+                    <p style="margin-bottom:10px;"><strong>Ejercicio ${i+1}:</strong> ${q.p}</p>
+                    <input type="text" class="formula-input" id="input-q3-${i}" placeholder="Escribe la fórmula aquí...">
+                    <div id="feedback3-${i}" class="feedback-msg hidden"></div>
+                    <button class="btn-primary" id="btn-check3-${i}" onclick="verifyQ3(${i})">Verificar</button>
+                </div>
+            `).join('');
+        }
+
+        // LOGIC N1
+        function checkQ1(idx) {
+            const q = q1[state.currentQ];
+            const btns = document.querySelectorAll('#options1 .option-btn');
+            btns.forEach(b => b.classList.add('disabled'));
+            
+            if (idx === q.correct) {
+                btns[idx].classList.add('correct');
+                addPoints(10, btns[idx]);
+                state.ptsN1 += 10;
+                document.getElementById('feedback1').innerHTML = `<div class="feedback-msg correct">✅ ¡Correcto!</div>`;
+            } else {
+                btns[idx].classList.add('wrong');
+                document.getElementById('feedback1').innerHTML = `<div class="feedback-msg wrong">❌ Incorrecto. La fecha base es 15/04/2026.</div>`;
+            }
+            document.getElementById('feedback1').classList.remove('hidden');
+            document.getElementById('btn-next1').classList.remove('hidden');
+        }
+
+        function nextQ1() {
+            state.currentQ++;
+            if (state.currentQ < q1.length) {
+                buildQuiz1();
+            } else {
+                state.currentQ = 0;
+                completeLevel(1);
+            }
+        }
+
+        // LOGIC N2
+        function checkQ2(idx) {
+            const q = q2[state.currentQ];
+            const btns = document.querySelectorAll('#options2 .option-btn');
+            btns.forEach(b => b.classList.add('disabled'));
+            
+            if (idx === q.correct) {
+                btns[idx].classList.add('correct');
+                addPoints(10, btns[idx]);
+                state.ptsN2 += 10;
+                document.getElementById('feedback2').innerHTML = `<div class="feedback-msg correct">✅ ¡Excelente elección!</div>`;
+            } else {
+                btns[idx].classList.add('wrong');
+                document.getElementById('feedback2').innerHTML = `<div class="feedback-msg wrong">❌ Esa no es la fórmula correcta.</div>`;
+            }
+            document.getElementById('feedback2').classList.remove('hidden');
+            document.getElementById('btn-next2').classList.remove('hidden');
+        }
+
+        function nextQ2() {
+            state.currentQ++;
+            if (state.currentQ < q2.length) {
+                buildQuiz2();
+            } else {
+                state.currentQ = 0;
+                completeLevel(2);
+            }
+        }
+
+        // LOGIC N3
+        function verifyQ3(idx) {
+            const input = document.getElementById(`input-q3-${idx}`);
+            const val = input.value.toLowerCase().replace(/\s/g, '').replace(/[“”]/g, '"');
+            const feedback = document.getElementById(`feedback3-${idx}`);
+            const btn = document.getElementById(`btn-check3-${idx}`);
+            const q = q3[idx];
+
+            if (!val) return;
+
+            const isCorrect = (val === q.ans.toLowerCase().replace(/\s/g, '')) || 
+                              (q.alts && q.alts.some(alt => val === alt.toLowerCase().replace(/\s/g, '')));
+
+            feedback.classList.remove('hidden');
+            if (isCorrect) {
+                feedback.innerHTML = "✅ ¡Fórmula perfecta!";
+                feedback.className = "feedback-msg correct";
+                input.disabled = true;
+                btn.disabled = true;
+                addPoints(20, btn);
+                state.ptsN3 += 20;
+            } else {
+                feedback.innerHTML = "❌ Revisa la sintaxis o las celdas.";
+                feedback.className = "feedback-msg wrong";
+            }
+            btn.disabled = true;
+        }
+
+        // Función corregida para habilitar el siguiente nivel
+        function completeLevel(lv) {
+            confettiEffect();
+            state.level = Math.max(state.level, lv + 1);
+            
+            const nextTabId = `tab-n${lv + 1}`;
+            const nextTab = document.getElementById(nextTabId);
+            if (nextTab) nextTab.classList.remove('locked');
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <h3 style="color: var(--green);">✨ ¡Nivel ${lv} completado!</h3>
+                <p>Has ganado puntos de XP. ¡Sigue así!</p>
+                <button class="btn-primary" style="margin-top:10px;" onclick="unlockLevel(${lv + 1})">Ir al Nivel ${lv+1} →</button>
+            `;
+            const container = document.getElementById(`quiz${lv}-container`);
+            container.innerHTML = '';
+            container.appendChild(card);
+        }
+
+        // FINAL REPORT
+        function showCompletion() {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('content-reporte').classList.remove('hidden');
+            
+            const total = state.ptsN1 + state.ptsN2 + state.ptsN3;
+            document.getElementById('reporte-puntos').innerText = total;
+            document.getElementById('reporte-n1').innerText = `${state.ptsN1}/50`;
+            document.getElementById('reporte-n2').innerText = `${state.ptsN2}/50`;
+            document.getElementById('reporte-n3').innerText = `${state.ptsN3}/100`;
+
+            const perc = (total / 200) * 100;
+            const bar = document.getElementById('final-progress');
+            setTimeout(() => bar.style.width = `${perc}%`, 500);
+
+            const msgDiv = document.getElementById('reporte-mensaje');
+            const title = document.getElementById('reporte-titulo');
+
+            if (total >= 180) {
+                title.innerText = `🏆 ¡Fantástico, ${state.name}!`;
+                msgDiv.innerHTML = `<span style="color: var(--green);">✅ ¡Lección completada!</span>`;
+                confettiEffect();
+            } else {
+                title.innerText = `💪 ¡A no rendirse, ${state.name}!`;
+                msgDiv.innerHTML = `<span style="color: var(--red);">❌ Necesitás el 90% (180 pts) para completar esta lección.<br>Tu puntaje: ${total}/200. ¡Volvé a intentarlo!</span>`;
+            }
+        }
+
+        // UTILS
+        function addPoints(n, el) {
+            state.points += n;
+            document.getElementById('puntos-display').innerText = state.points;
+            
+            const rect = el.getBoundingClientRect();
+            const float = document.createElement('div');
+            float.className = 'floating-pts';
+            float.innerText = `+${n} ⭐`;
+            float.style.left = `${rect.left + 20}px`;
+            float.style.top = `${rect.top}px`;
+            document.body.appendChild(float);
+            setTimeout(() => float.remove(), 1000);
+        }
+
+        function confettiEffect() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let particles = [];
+            for (let i = 0; i < 80; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: Math.random() * 8 + 4,
+                    color: ['#2ecc71', '#4a9eff', '#f1c40f', '#e74c3c'][Math.floor(Math.random() * 4)],
+                    velX: Math.random() * 4 - 2,
+                    velY: Math.random() * 5 + 5
+                });
+            }
+
+            function update() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.velX;
+                    p.y += p.velY;
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.size, p.size);
+                });
+                particles = particles.filter(p => p.y < canvas.height);
+                if (particles.length > 0) requestAnimationFrame(update);
+            }
+            update();
+        }
+    </script>
+</body>
+</html>

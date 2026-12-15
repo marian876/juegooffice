@@ -1,0 +1,91 @@
+============================================================
+  EXCEL QUEST — Guía de instalación en Hostinger
+============================================================
+
+ESTRUCTURA DE ARCHIVOS
+-----------------------
+/home/tu_usuario/
+├── .env                   → ⚠️ credenciales (FUERA de public_html)
+└── public_html/
+    ├── .htaccess          → bloquea .env, .md, .sql, tools/, database/
+    ├── index.php          → Mapa principal (alumnos)
+    ├── login.php          → Registro e ingreso
+    ├── leccion.php        → Carga las lecciones
+    ├── logout.php         → Cerrar sesión
+    ├── api/               → config.php y endpoints JSON
+    ├── admin/             → Panel docente
+    ├── lecciones/         → HTML de cada lección (no accesibles directo)
+    ├── database/          → esquema SQL (bloqueado por .htaccess)
+    └── tools/             → script de consola para generar lecciones (bloqueado)
+
+============================================================
+PASO 1 — Base de datos
+============================================================
+1. hPanel → Bases de datos MySQL → crear nueva BD
+   (nombre sugerido: excelquest)
+2. phpMyAdmin → seleccionar esa BD → Importar → database/esquema_reconstruido.sql
+   ⚠️ Ese esquema se reconstruyó leyendo el código porque el excelquest.sql
+   original no estaba en el proyecto. Si tenés la base en producción, exportá
+   su estructura real desde phpMyAdmin y guardala en database/.
+3. Creá el primer usuario administrador desde phpMyAdmin (rol = 'administrador',
+   aprobado = 1, password_hash generado con password_hash() de PHP).
+
+============================================================
+PASO 2 — Configurar .env
+============================================================
+Copiá .env.example como .env, completalo con TUS datos y subilo UN NIVEL
+ARRIBA de public_html (no adentro). El sitio lo busca ahí primero.
+Ver los comentarios dentro de .env.example (APP_SECRET, APP_ENV, etc.).
+
+============================================================
+PASO 3 — Subir archivos
+============================================================
+Subí el contenido del proyecto a public_html/ (incluido el .htaccess).
+  - Administrador de archivos de hPanel, o FTP con FileZilla
+Después comprobá que https://tu-dominio.com/.env devuelve "403 Forbidden".
+
+============================================================
+PASO 4 — Verificar
+============================================================
+  ✅ App alumnos:   https://tu-dominio.com/login.php
+  ✅ Panel docente: https://tu-dominio.com/admin/
+  Las contraseñas deben tener al menos 8 caracteres.
+
+============================================================
+CÓMO AGREGAR NUEVAS LECCIONES
+============================================================
+1. Creá la lección HTML. Debe:
+   - tener una función showCompletion() (o finishQuest())
+   - guardar el puntaje en una variable global `state` (state.points / state.pts)
+   - NO usar eval() ni new Function() (la política de seguridad los bloquea)
+2. Panel docente → Lecciones → "Nueva lección" (solo administradores pueden
+   subir HTML)
+3. Completá título, icono, color, XP máximo y subí el .html
+4. Asignala a los cursos que corresponda
+
+⚠️ El puntaje lo calcula la lección en el navegador del alumno y la plataforma
+solo lo limita al XP máximo. Un alumno con conocimientos técnicos podría
+enviar un puntaje falso: no uses estos puntajes como única nota de una
+evaluación.
+
+============================================================
+SISTEMA DE XP Y NIVELES
+============================================================
+- Cada lección otorga XP proporcional al puntaje obtenido
+- Nivel 1 → 200 XP, Nivel 2 → 400 XP, etc.
+- Los logros otorgan XP bonus automáticamente
+- La racha cuenta semanas consecutivas (semana ISO) con actividad
+
+============================================================
+NOTAS DE MANTENIMIENTO
+============================================================
+- Las columnas/tablas que falten se crean solas la primera vez que el sitio
+  se conecta a la base, y se deja un archivo marcador en la carpeta temporal
+  del servidor. Si cambiás el esquema en el código, subí EQ_SCHEMA_VERSION
+  en api/config.php.
+- Los intentos de login fallidos se guardan en la tabla eq_login_intentos
+  (8 fallos por cuenta o 40 por IP cada 15 minutos).
+
+============================================================
+  Desarrollado para Comercial Guaraní S.A. | Excel 2019
+============================================================

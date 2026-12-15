@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - Combinar Celdas</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.12);
+            --green: #2ecc71;
+            --excel-green: #217346;
+            --blue: #4a9eff;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            background-color: var(--bg); 
+            color: var(--text); 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15, 17, 23, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .logo { font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .user-info { font-size: 0.9rem; color: var(--muted); border-left: 1px solid var(--border); padding-left: 15px; }
+        .stats { display: flex; gap: 10px; }
+        .stat-pill {
+            background: var(--card);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .tab-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: 600;
+            font-size: 0.9rem;
+            flex: 1;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            color: white;
+            border-color: var(--blue);
+            background: rgba(74, 158, 255, 0.1);
+        }
+
+        .tab-btn.locked { opacity: 0.4; cursor: not-allowed; }
+
+        /* Main Content */
+        main { max-width: 800px; margin: 0 auto; padding: 0 20px 100px 20px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .syntax-box {
+            background: rgba(33, 115, 70, 0.15);
+            padding: 15px;
+            border-radius: 8px;
+            color: var(--text);
+            margin: 10px 0;
+            border: 1px dashed var(--excel-green);
+        }
+
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 0.9rem; }
+        th { background: var(--excel-green); color: white; text-align: left; padding: 10px; }
+        td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+        tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+
+        /* Quiz Styles */
+        .options-grid { display: grid; gap: 10px; margin-top: 20px; }
+        .option-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+        .option-btn:hover:not(:disabled) { background: rgba(255,255,255,0.08); border-color: var(--muted); }
+        .option-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+        .option-btn.correct { background: rgba(46, 204, 113, 0.2); border-color: var(--green); }
+        .option-btn.wrong { background: rgba(231, 76, 60, 0.2); border-color: var(--red); }
+
+        .feedback-msg { margin-top: 15px; font-weight: bold; min-height: 24px; }
+        .msg-correct { color: var(--green); }
+        .msg-wrong { color: var(--red); }
+
+        .btn-next, .btn-start {
+            background: var(--excel-green);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+            display: block;
+            width: 100%;
+            transition: 0.3s;
+        }
+
+        .formula-input {
+            width: 100%;
+            background: #1a1f2e;
+            border: 1px solid var(--border);
+            color: #7fffc4;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Consolas', monospace;
+            font-size: 1rem;
+            margin: 10px 0;
+            outline: none;
+        }
+
+        /* Report */
+        .score-badge {
+            background: rgba(241, 196, 15, 0.15);
+            color: var(--yellow);
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 2.5rem;
+            font-weight: bold;
+            display: inline-block;
+            border: 2px solid var(--yellow);
+            margin: 20px 0;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .report-card {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .badge-es { background: #ffdf00; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; vertical-align: middle; margin-right: 5px; }
+        .badge-en { background: #002395; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; vertical-align: middle; margin-right: 5px; }
+
+        /* Animations */
+        .confetti { position: fixed; width: 10px; height: 10px; z-index: 1000; pointer-events: none; }
+        .floating-pts { position: absolute; color: var(--yellow); font-weight: bold; pointer-events: none; animation: floatUp 1s forwards; z-index: 2000; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-50px); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="logo">🔗 Combinar celdas</div>
+            <div class="user-info" id="user-display">Alumno</div>
+        </div>
+        <div class="stats">
+            <div class="stat-pill">⭐ <span id="pts-display">0</span> pts</div>
+            <div class="stat-pill">🎯 Nivel <span id="lvl-display">1</span></div>
+        </div>
+    </header>
+
+    <nav>
+        <div class="tab-btn active" data-tab="teoria">Teoría</div>
+        <div class="tab-btn locked" data-tab="n1" id="tab-n1">🔵 Nivel 1</div>
+        <div class="tab-btn locked" data-tab="n2" id="tab-n2">🟠 Nivel 2</div>
+        <div class="tab-btn locked" data-tab="n3" id="tab-n3">🟡 Nivel 3</div>
+        <div class="tab-btn locked" data-tab="n4" id="tab-n4">🔴 Nivel 4</div>
+    </nav>
+
+    <main>
+        <!-- TAB TEORÍA -->
+        <section id="teoria" class="tab-content active">
+            <div class="card">
+                <div class="card-title">🏗️ El arte de unir celdas</div>
+                <p>En Excel, no siempre una sola celda es suficiente para un título o encabezado. Usamos <b>Combinar celdas</b> para unir la selección en un solo espacio continuo y limpio.</p>
+                <div class="syntax-box">
+                    <span class="badge-es">ES</span> <b>Combinar celdas</b><br>
+                    <span class="badge-en">EN</span> <b>Merge Cells</b><br><br>
+                    Al hacer clic, las celdas seleccionadas se convierten en una sola. <br><b>Ojo:</b> Solo se conserva el contenido de la celda superior izquierda; el resto de los datos se borrará al combinarlas.
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📊 Herramientas de la Lección</div>
+                <div id="main-table-container">
+                    <table>
+                        <thead>
+                            <tr><th>Nombre ES</th><th>Nombre EN</th><th>¿Para qué?</th><th>¿Cuándo?</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><b>Combinar celdas</b></td><td style="color:var(--blue)">Merge Cells</td><td>Une varias celdas en una.</td><td>Para firmas o títulos grandes.</td></tr>
+                            <tr><td>Pegado especial</td><td style="color:var(--blue)">Paste Special</td><td>Pega solo valores o formatos.</td><td>Al copiar celdas con fórmulas.</td></tr>
+                            <tr><td>Ajustar texto</td><td style="color:var(--blue)">Wrap Text</td><td>Texto en varias líneas en una celda.</td><td>Para comentarios largos.</td></tr>
+                            <tr><td>Alineación</td><td style="color:var(--blue)">Alignment</td><td>Ubica el contenido en la celda.</td><td>Centrar o mover a la derecha.</td></tr>
+                            <tr><td>Combinar y centrar</td><td style="color:var(--blue)">Merge & Center</td><td>Une celdas y centra texto.</td><td>Títulos principales centrados.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p style="color:var(--yellow); font-size: 0.85rem;">⚠️ Evaluaremos todas estas herramientas en los desafíos.</p>
+            </div>
+
+            <button class="btn-start" onclick="unlockLevel(1)">¡Entendido! Ir al Nivel 1 →</button>
+        </section>
+
+        <!-- TAB NIVEL 1 -->
+        <section id="n1" class="tab-content">
+            <div id="quiz1-container"></div>
+        </section>
+
+        <!-- TAB NIVEL 2 -->
+        <section id="n2" class="tab-content">
+            <div id="quiz2-container"></div>
+        </section>
+
+        <!-- TAB NIVEL 3 -->
+        <section id="n3" class="tab-content">
+            <div id="quiz3-container"></div>
+        </section>
+
+        <!-- TAB NIVEL 4 -->
+        <section id="n4" class="tab-content">
+            <div class="card">
+                <div class="card-title">⌨️ Nivel 4: Escritura de Herramientas</div>
+                <p style="margin-bottom: 15px;">Lee la herramienta y escríbela en el idioma exacto que indica la etiqueta. No uses tildes ni mayúsculas, escribe la palabra seguida.</p>
+                <div id="quiz4-container"></div>
+                <button class="btn-next" style="background:#4a9eff" onclick="showCompletion()">📊 Ver reporte final →</button>
+            </div>
+        </section>
+
+        <!-- TAB REPORTE -->
+        <section id="reporte" class="tab-content">
+            <div class="card" style="text-align: center;">
+                <h2 id="congrats-msg">¡Misión Completada!</h2>
+                <div class="score-badge" id="final-score-val">0</div>
+                <div id="rank-msg" style="font-size: 1.2rem; font-weight: bold; margin-bottom: 20px;"></div>
+                
+                <div class="report-grid">
+                    <div class="report-card">
+                        <p style="color:var(--muted); font-size: 0.8rem;">N1: Función</p>
+                        <h3 id="r-n1">0/40</h3>
+                    </div>
+                    <div class="report-card">
+                        <p style="color:var(--muted); font-size: 0.8rem;">N2: Ubicación</p>
+                        <h3 id="r-n2">0/40</h3>
+                    </div>
+                    <div class="report-card">
+                        <p style="color:var(--muted); font-size: 0.8rem;">N3: Casos</p>
+                        <h3 id="r-n3">0/40</h3>
+                    </div>
+                    <div class="report-card">
+                        <p style="color:var(--muted); font-size: 0.8rem;">N4: Escritura</p>
+                        <h3 id="r-n4">0/80</h3>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:30px;">
+                    <button class="btn-start" style="background:var(--card); border: 1px solid var(--border);" onclick="location.reload()">Reiniciar</button>
+                    <button class="btn-start" onclick="window.volverAlMapa()">Volver al Mapa</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let state = {
+            name: window.EQ_ALUMNO_NOMBRE || "Alumno",
+            points: 0,
+            level: 1,
+            ptsN1: 0, ptsN2: 0, ptsN3: 0, ptsN4: 0,
+            currentQ1: 0, currentQ2: 0, currentQ3: 0
+        };
+        window.state = state;
+
+        // Nivel 1: Función
+        const q1 = [
+            { t: "¿Cuál es la función de <b>Combinar celdas / Merge Cells</b>?", opts: ["Unir varias celdas seleccionadas en una sola", "Pintar el fondo de amarillo", "Cambiar el tamaño de la letra", "Eliminar los datos"], ans: 0 },
+            { t: "¿Para qué sirve <b>Pegado especial / Paste Special</b>?", opts: ["Copiar el formato solamente", "Elegir qué pegar específicamente (ej. valores)", "Crear una tabla dinámica", "Borrar el contenido"], ans: 1 },
+            { t: "¿Cuál es la función de <b>Ajustar texto / Wrap Text</b>?", opts: ["Ocultar la celda", "Ver el texto largo en varias líneas ajustando la fila", "Cambiar el color de la celda", "Poner el texto en negrita"], ans: 1 },
+            { t: "¿Para qué utilizamos el grupo de <b>Alineación / Alignment</b>?", opts: ["Posicionar el texto dentro de la celda", "Unir filas enteras", "Filtrar los datos", "Añadir un comentario"], ans: 0 },
+            { t: "¿Qué hace la opción <b>Combinar y centrar / Merge & Center</b>?", opts: ["Une celdas y centra el texto automáticamente", "Inserta un gráfico", "Alinear a la izquierda", "Eliminar duplicados"], ans: 0 }
+        ];
+
+        // Nivel 2: Ubicación
+        const q2 = [
+            { t: "¿En qué pestaña se encuentra <b>Combinar celdas</b>?", opts: ["Archivo", "Inicio", "Insertar", "Datos"], ans: 1 },
+            { t: "¿En qué grupo (group) de EE.UU. se encuentra <b>Paste Special</b>?", opts: ["Clipboard", "Font", "Alignment", "Cells"], ans: 0 },
+            { t: "¿En qué grupo se encuentra <b>Alineación</b>?", opts: ["Portapapeles", "Fuente", "Alineación", "Estilos"], ans: 2 },
+            { t: "¿En qué pestaña (tab) de EE.UU. se encuentra <b>Wrap Text</b>?", opts: ["Home", "Insert", "Data", "View"], ans: 0 },
+            { t: "¿En qué pestaña está <b>Combinar y centrar</b>?", opts: ["Fórmulas", "Inicio", "Revisar", "Disposición"], ans: 1 }
+        ];
+
+        // Nivel 3: Casos
+        const q3 = [
+            { t: "Necesitás unir un grupo de celdas vacías para que el director pueda firmar.", opts: ["Combinar celdas", "Ajustar texto", "Pegado especial"], ans: 0 },
+            { t: "Querés copiar una lista de notas pero pegar solo los resultados, no las fórmulas.", opts: ["Alineación", "Combinar celdas", "Pegado especial"], ans: 2 },
+            { t: "El nombre de una materia es muy largo y querés que se vea completo en la misma celda.", opts: ["Combinar celdas", "Ajustar texto", "Alineación"], ans: 1 },
+            { t: "Querés que los títulos de tu lista estén centrados verticalmente en celdas altas.", opts: ["Alineación", "Combinar celdas", "Ajustar texto"], ans: 0 },
+            { t: "Buscás que el título de la planilla quede centrado abarcando 5 columnas.", opts: ["Combinar y centrar", "Pegado especial", "Alineación"], ans: 0 }
+        ];
+
+        // Nivel 4: Escritura (Textos actualizados 100% en español con indicador explícito de idioma de respuesta)
+        const q4 = [
+            { l: "es", t: "Escribe en español el nombre de la herramienta <b>Merge Cells</b>:", ans: "combinarceldas", alts: ["combinarcelda"] },
+            { l: "en", t: "Escribe en inglés el nombre de la herramienta <b>Pegado especial</b>:", ans: "pastespecial", alts: [] },
+            { l: "es", t: "Escribe en español el nombre de la herramienta <b>Wrap Text</b>:", ans: "ajustartexto", alts: [] },
+            { l: "en", t: "Escribe en inglés el nombre del grupo <b>Alineación</b>:", ans: "alignment", alts: ["align"] },
+            { l: "es", t: "Escribe en español el nombre de la herramienta <b>Merge & Center</b>:", ans: "combinarycentrar", alts: ["combinarycentro"] }
+        ];
+
+        window.onload = () => {
+            document.getElementById('user-display').innerText = state.name;
+            buildQuiz1();
+            buildQuiz2();
+            buildQuiz3();
+            buildQuiz4();
+            setupTabs();
+        };
+
+        function setupTabs() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.onclick = () => { if (!btn.classList.contains('locked')) showTab(btn.dataset.tab); };
+            });
+        }
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            const btn = document.querySelector(`[data-tab="${id}"]`);
+            if (btn) btn.classList.add('active');
+            const content = document.getElementById(id);
+            if (content) content.classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        function unlockLevel(n) {
+            const id = 'n' + n;
+            document.getElementById('tab-' + id).classList.remove('locked');
+            state.level = n;
+            document.getElementById('lvl-display').innerText = n;
+            showTab(id);
+            confetti();
+        }
+
+        // --- NIVEL 1 ---
+        function buildQuiz1() {
+            const container = document.getElementById('quiz1-container');
+            const q = q1[state.currentQ1];
+            container.innerHTML = `
+                <div class="card">
+                    <div class="card-title">❓ Pregunta ${state.currentQ1 + 1}/5</div>
+                    <p style="font-size: 1.1rem; margin-bottom: 10px;">${q.t}</p>
+                    <div class="options-grid">
+                        ${q.opts.map((o, i) => `<button class="option-btn" onclick="answerQ1(${i}, this)"><div class="option-circle">${String.fromCharCode(65+i)}</div><span>${o}</span></button>`).join('')}
+                    </div>
+                    <div id="f-q1" class="feedback-msg"></div>
+                    <button id="btn-next-q1" class="btn-next" style="display:none" onclick="nextQ1()">Siguiente →</button>
+                </div>
+            `;
+        }
+
+        function answerQ1(idx, btn) {
+            if (document.getElementById('btn-next-q1').style.display === 'block') return; // Previene múltiples clics
+            const isCorrect = idx === q1[state.currentQ1].ans;
+            if (isCorrect) { btn.classList.add('correct'); addPoints(8, btn); state.ptsN1 += 8; }
+            else { btn.classList.add('wrong'); }
+            document.getElementById('f-q1').innerHTML = isCorrect ? '<span class="msg-correct">¡Correcto!</span>' : '<span class="msg-wrong">Incorrecto</span>';
+            document.getElementById('btn-next-q1').style.display = 'block';
+        }
+
+        function nextQ1() {
+            state.currentQ1++;
+            if (state.currentQ1 < q1.length) buildQuiz1();
+            else unlockLevel(2);
+        }
+
+        // --- NIVEL 2 ---
+        function buildQuiz2() {
+            const container = document.getElementById('quiz2-container');
+            const q = q2[state.currentQ2];
+            container.innerHTML = `
+                <div class="card">
+                    <div class="card-title">❓ Pregunta ${state.currentQ2 + 1}/5</div>
+                    <p style="font-size: 1.1rem; margin-bottom: 10px;">${q.t}</p>
+                    <div class="options-grid">
+                        ${q.opts.map((o, i) => `<button class="option-btn" onclick="answerQ2(${i}, this)"><div class="option-circle">${String.fromCharCode(65+i)}</div><span>${o}</span></button>`).join('')}
+                    </div>
+                    <div id="f-q2" class="feedback-msg"></div>
+                    <button id="btn-next-q2" class="btn-next" style="display:none" onclick="nextQ2()">Siguiente →</button>
+                </div>
+            `;
+        }
+
+        function answerQ2(idx, btn) {
+            if (document.getElementById('btn-next-q2').style.display === 'block') return; // Previene múltiples clics
+            const isCorrect = idx === q2[state.currentQ2].ans;
+            if (isCorrect) { btn.classList.add('correct'); addPoints(8, btn); state.ptsN2 += 8; }
+            else { btn.classList.add('wrong'); }
+            document.getElementById('f-q2').innerHTML = isCorrect ? '<span class="msg-correct">¡Correcto!</span>' : '<span class="msg-wrong">Incorrecto</span>';
+            document.getElementById('btn-next-q2').style.display = 'block';
+        }
+
+        function nextQ2() {
+            state.currentQ2++;
+            if (state.currentQ2 < q2.length) buildQuiz2();
+            else unlockLevel(3);
+        }
+
+        // --- NIVEL 3 ---
+        function buildQuiz3() {
+            const container = document.getElementById('quiz3-container');
+            const q = q3[state.currentQ3];
+            container.innerHTML = `
+                <div class="card">
+                    <div class="card-title">❓ Pregunta ${state.currentQ3 + 1}/5</div>
+                    <div style="background: rgba(74, 158, 255, 0.1); padding: 15px; border-left: 4px solid var(--blue); margin-bottom: 15px;">
+                        <i>"${q.t}"</i>
+                    </div>
+                    <p style="margin-bottom: 10px;">¿Qué herramienta utilizarías?</p>
+                    <div class="options-grid">
+                        ${q.opts.map((o, i) => `<button class="option-btn" onclick="answerQ3(${i}, this)"><div class="option-circle">${String.fromCharCode(65+i)}</div><span>${o}</span></button>`).join('')}
+                    </div>
+                    <div id="f-q3" class="feedback-msg"></div>
+                    <button id="btn-next-q3" class="btn-next" style="display:none" onclick="nextQ3()">Siguiente →</button>
+                </div>
+            `;
+        }
+
+        function answerQ3(idx, btn) {
+            if (document.getElementById('btn-next-q3').style.display === 'block') return; // Previene múltiples clics
+            const isCorrect = idx === q3[state.currentQ3].ans;
+            if (isCorrect) { btn.classList.add('correct'); addPoints(8, btn); state.ptsN3 += 8; }
+            else { btn.classList.add('wrong'); }
+            document.getElementById('f-q3').innerHTML = isCorrect ? '<span class="msg-correct">¡Excelente elección!</span>' : '<span class="msg-wrong">Esa no es la ideal.</span>';
+            document.getElementById('btn-next-q3').style.display = 'block';
+        }
+
+        function nextQ3() {
+            state.currentQ3++;
+            if (state.currentQ3 < q3.length) buildQuiz3();
+            else unlockLevel(4);
+        }
+
+        // --- NIVEL 4 ---
+        function buildQuiz4() {
+            const container = document.getElementById('quiz4-container');
+            container.innerHTML = q4.map((q, i) => `
+                <div class="card" style="margin-bottom: 15px; padding: 15px;">
+                    <p style="margin-bottom: 8px;">
+                        <span class="${q.l === 'es' ? 'badge-es' : 'badge-en'}">${q.l === 'es' ? '🇪🇸 ES' : '🇺🇸 EN'}</span> 
+                        <b>${i+1}. ${q.t}</b>
+                    </p>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" class="formula-input" style="margin:0;" placeholder="Escribe aquí..." id="input-q4-${i}">
+                        <button class="btn-next" style="width:auto; margin:0; padding: 0 20px;" onclick="verifyQ4(${i}, this)">Validar</button>
+                    </div>
+                    <div id="f-q4-${i}" class="feedback-msg" style="margin-top: 5px;"></div>
+                </div>
+            `).join('');
+        }
+
+        function verifyQ4(i, btn) {
+            const input = document.getElementById(`input-q4-${i}`);
+            const feedback = document.getElementById(`f-q4-${i}`);
+            
+            // Lógica de normalización idéntica al código funcional para permitir compatibilidad exacta
+            let val = input.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s/g, '');
+            if (!val) return;
+            
+            const cleanAns = q4[i].ans.replace(/\s/g, '');
+            const cleanAlts = q4[i].alts.map(a => a.toLowerCase().replace(/\s/g, ''));
+            
+            if (val === cleanAns || cleanAlts.includes(val)) {
+                feedback.innerHTML = '<span class="msg-correct">¡Correcto! +16 ⭐</span>';
+                
+                // Deshabilitamos el input y el botón de validación para asegurar que solo sume 1 vez
+                input.disabled = true;
+                input.style.borderColor = '#2ecc71';
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                btn.style.cursor = 'not-allowed';
+
+                // Usamos la misma función de suma exacta de tu código funcional
+                addPoints(16, input);
+                state.ptsN4 += 16;
+            } else { 
+                feedback.innerHTML = '<span class="msg-wrong">Incorrecto. Reintenta.</span>'; 
+            }
+        }
+
+        // --- UTILIDADES Y REPORTE ---
+        function addPoints(n, el) {
+            state.points += n;
+            document.getElementById('pts-display').innerText = state.points;
+            const rect = el.getBoundingClientRect();
+            const floater = document.createElement('div');
+            floater.className = 'floating-pts';
+            floater.innerText = `+${n} ⭐`;
+            floater.style.left = (rect.left + rect.width/2) + 'px';
+            floater.style.top = (rect.top + window.scrollY) + 'px';
+            document.body.appendChild(floater);
+            setTimeout(() => floater.remove(), 1000);
+        }
+
+        function showCompletion() {
+            showTab('reporte');
+            // Aquí se asigna state.points al final-score-val igual que en el código de SUMA funcional.
+            document.getElementById('final-score-val').innerText = state.points;
+            
+            document.getElementById('r-n1').innerText = `${state.ptsN1}/40`;
+            document.getElementById('r-n2').innerText = `${state.ptsN2}/40`;
+            document.getElementById('r-n3').innerText = `${state.ptsN3}/40`;
+            document.getElementById('r-n4').innerText = `${state.ptsN4}/80`;
+
+            let msg = state.points >= 180 ? "👑 ¡Certificación asegurada! Dominas Excel." : "🌱 ¡Sigue practicando para mejorar!";
+            document.getElementById('rank-msg').innerText = msg;
+            confetti();
+        }
+
+        function confetti() {
+            for (let i = 0; i < 60; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.backgroundColor = ['#2ecc71', '#4a9eff', '#f1c40f', '#e74c3c'][Math.floor(Math.random() * 4)];
+                document.body.appendChild(c);
+                const anim = c.animate([{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: `translateY(${window.innerHeight}px) rotate(720deg)`, opacity: 0 }], { duration: 2000 + Math.random() * 3000 });
+                anim.onfinish = () => c.remove();
+            }
+        }
+
+        window.volverAlMapa = window.volverAlMapa || (() => alert("Volviendo al mapa..."));
+    </script>
+</body>
+</html>

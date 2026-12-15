@@ -1,0 +1,33 @@
+# ============================================================
+#  Excel Quest — reglas de seguridad del servidor (Apache / LiteSpeed de Hostinger)
+# ============================================================
+
+Options -Indexes
+
+# Nunca servir archivos ocultos (.env, .git, .htaccess, .DS_Store, …)
+<FilesMatch "^\.">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Ni documentación, respaldos, esquemas SQL o logs
+<FilesMatch "\.(md|txt|sql|sh|log|bak|example|ini|lock|json)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Carpetas internas: herramientas de consola, esquema de BD, repositorio git
+  RewriteRule ^(tools|database|\.git)(/|$) - [F,L]
+</IfModule>

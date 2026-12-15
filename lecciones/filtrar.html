@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - Repaso Herramientas y Filtros</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap');
+
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.12);
+            --excel-green: #217346;
+            --excel-green-glow: rgba(33, 115, 70, 0.5);
+            --blue: #4a9eff;
+            --green: #2ecc71;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+            --en-color: #7ec8ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* HEADER */
+        header {
+            position: sticky;
+            top: 0;
+            background: rgba(15, 17, 23, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .header-left { display: flex; gap: 15px; align-items: center; }
+        .header-right { display: flex; gap: 15px; align-items: center; font-weight: 600; }
+        
+        .badge-title {
+            background: var(--excel-green);
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            box-shadow: 0 0 10px var(--excel-green-glow);
+        }
+
+        .stat-badge {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 5px 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* NAVIGATION */
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .nav-btn.active {
+            background: var(--excel-green);
+            color: white;
+            border-color: var(--excel-green);
+            box-shadow: 0 0 15px var(--excel-green-glow);
+        }
+
+        .nav-btn.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* MAIN CONTAINER */
+        main {
+            flex: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 20px;
+        }
+
+        .screen { display: none; animation: fadeIn 0.4s ease; }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        h2 { margin-bottom: 15px; color: white; display: flex; align-items: center; gap: 10px; }
+        .en-text { color: var(--en-color); font-weight: normal; font-size: 0.9em; }
+
+        /* QUESTION STYLES */
+        .question-counter {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 8px;
+            color: var(--text);
+            text-align: left;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 1rem;
+        }
+
+        .option-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); border-color: var(--excel-green); }
+        .option-btn:disabled { cursor: default; }
+
+        .option-letter {
+            background: var(--card);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .option-btn.correct { background: rgba(46, 204, 113, 0.15); border-color: var(--green); }
+        .option-btn.correct .option-letter { background: var(--green); color: white; border-color: var(--green); }
+        
+        .option-btn.wrong { background: rgba(231, 76, 60, 0.15); border-color: var(--red); }
+        .option-btn.wrong .option-letter { background: var(--red); color: white; border-color: var(--red); }
+
+        .btn-primary {
+            background: var(--excel-green);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.2s;
+            width: 100%;
+            display: none;
+        }
+
+        .btn-primary:hover { box-shadow: 0 0 15px var(--excel-green-glow); transform: scale(1.02); }
+
+        /* N2 GRID */
+        .n2-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        .n2-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            text-align: center;
+        }
+        .n2-btn:hover:not(:disabled) { border-color: var(--blue); background: rgba(74, 158, 255, 0.1); }
+        .n2-btn.correct { background: rgba(46, 204, 113, 0.2); border-color: var(--green); color: white; }
+        .n2-btn.wrong { background: rgba(231, 76, 60, 0.2); border-color: var(--red); color: white; opacity: 0.5;}
+
+        /* N4 STYLES */
+        .n4-container { display: flex; flex-direction: column; gap: 15px; }
+        .n4-row {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .n4-header { display: flex; align-items: center; gap: 10px; }
+        .lang-badge {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+        .n4-hint { font-size: 0.95rem; color: var(--muted); }
+        .n4-input-group { display: flex; gap: 10px; }
+        
+        .formula-input {
+            flex: 1;
+            background: #1a1f2e;
+            border: 1px solid var(--border);
+            color: #7fffc4;
+            font-family: 'JetBrains Mono', monospace;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .formula-input:focus { border-color: var(--excel-green); box-shadow: 0 0 10px rgba(33,115,70,0.3); }
+        .formula-input.success { border-color: var(--green); color: var(--green); pointer-events: none; }
+        .formula-input.error { border-color: var(--red); animation: shake 0.3s; }
+
+        .n4-verify-btn {
+            background: var(--blue);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .n4-verify-btn:hover:not(:disabled) { background: #3b82f6; }
+        .n4-verify-btn:disabled { background: var(--green); cursor: default; }
+
+        .n4-feedback { font-size: 0.9rem; font-weight: bold; margin-top: 5px; min-height: 20px; }
+        .text-green { color: var(--green); }
+        .text-red { color: var(--red); }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* REPORT */
+        .report-card { text-align: center; padding: 40px 20px; }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: conic-gradient(var(--excel-green) var(--progress), var(--card) 0deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+        .score-circle::after {
+            content: "";
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            background: var(--bg);
+            border-radius: 50%;
+        }
+        .score-text { position: relative; z-index: 1; font-size: 2rem; font-weight: 800; color: white; }
+        .report-msg { font-size: 1.2rem; color: var(--muted); margin-bottom: 30px; }
+        .action-btns { display: flex; gap: 15px; justify-content: center; }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-outline:hover { background: var(--card); border-color: var(--muted); }
+
+        /* FLOATING POINTS */
+        .floating-points {
+            position: fixed;
+            color: var(--yellow);
+            font-weight: bold;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 1000;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.2); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="badge-title">📗 Repaso: Filtros y Herramientas</div>
+        </div>
+        <div class="header-right">
+            <span id="player-name">Alumno</span>
+            <div class="stat-badge"><span id="total-score">0</span> ⭐</div>
+        </div>
+    </header>
+
+    <nav>
+        <button class="nav-btn active" id="tab-n1" onclick="switchTab(1)">🔵 N1</button>
+        <button class="nav-btn locked" id="tab-n2" onclick="switchTab(2)">🟠 N2</button>
+        <button class="nav-btn locked" id="tab-n3" onclick="switchTab(3)">🟡 N3</button>
+        <button class="nav-btn locked" id="tab-n4" onclick="switchTab(4)">🔴 N4</button>
+    </nav>
+
+    <main>
+        <!-- N1: ¿Para qué sirve? -->
+        <div id="screen-n1" class="screen active">
+            <div class="card">
+                <h2>Nivel 1: ¿Para qué sirve? <span class="en-text">What is it for?</span></h2>
+                <p style="color:var(--muted); margin-bottom: 20px;">Identifica la función de la herramienta (10 preguntas, 8 pts c/u).</p>
+                <div id="n1-container"></div>
+                <button class="btn-primary" id="btn-next-n1" onclick="nextQuestionN1()">Siguiente ➔</button>
+            </div>
+        </div>
+
+        <!-- N2: ¿Dónde está? -->
+        <div id="screen-n2" class="screen">
+            <div class="card">
+                <h2>Nivel 2: ¿Dónde está? <span class="en-text">Where is it?</span></h2>
+                <p style="color:var(--muted); margin-bottom: 20px;">Selecciona la Pestaña (Tab) o el Grupo correcto. Tienes un solo intento. (10 preguntas, 8 pts c/u).</p>
+                <div id="n2-container"></div>
+                <button class="btn-primary" id="btn-next-n2" onclick="nextQuestionN2()">Siguiente ➔</button>
+            </div>
+        </div>
+
+        <!-- N3: ¿Cuándo usarla? -->
+        <div id="screen-n3" class="screen">
+            <div class="card">
+                <h2>Nivel 3: ¿Cuándo usarla? <span class="en-text">When to use it?</span></h2>
+                <p style="color:var(--muted); margin-bottom: 20px;">Lee la situación y elige la herramienta adecuada. (10 preguntas, 8 pts c/u).</p>
+                <div id="n3-container"></div>
+                <button class="btn-primary" id="btn-next-n3" onclick="nextQuestionN3()">Siguiente ➔</button>
+            </div>
+        </div>
+
+        <!-- N4: Escribí el nombre -->
+        <div id="screen-n4" class="screen">
+            <div class="card">
+                <h2>Nivel 4: Escribí el nombre <span class="en-text">Write the name</span></h2>
+                <p style="color:var(--muted); margin-bottom: 20px;">Escribe el nombre de la herramienta en el idioma solicitado (🇪🇸 o 🇺🇸). (10 preguntas, 16 pts c/u).</p>
+                <div class="n4-container" id="n4-container"></div>
+                <button class="btn-primary" id="btn-finish" style="display:block; margin-top:30px;" onclick="showCompletion()">📊 Ver reporte final ➔</button>
+            </div>
+        </div>
+
+        <!-- Reporte Final -->
+        <div id="screen-report" class="screen">
+            <div class="card report-card">
+                <h2 style="justify-content: center; font-size: 2rem; margin-bottom: 30px;">¡Repaso Completado!</h2>
+                <div class="score-circle" id="final-circle">
+                    <div class="score-text" id="final-score" style="text-align: center; line-height: 1.2;">0</div>
+                </div>
+                <h3 id="report-status" style="margin-bottom: 10px; font-size: 1.5rem;"></h3>
+                <p class="report-msg" id="report-msg">Calculando resultados...</p>
+                
+                <div style="text-align: left; background: var(--bg); padding: 15px; border-radius: 8px; margin-bottom: 25px; border: 1px solid var(--border);">
+                    <p>🔵 N1 (Función): <strong id="rep-n1">0</strong>/80</p>
+                    <p>🟠 N2 (Ubicación): <strong id="rep-n2">0</strong>/80</p>
+                    <p>🟡 N3 (Situación): <strong id="rep-n3">0</strong>/80</p>
+                    <p>🔴 N4 (Escritura): <strong id="rep-n4">0</strong>/160</p>
+                </div>
+
+                <div class="action-btns">
+                    <button class="btn-outline" onclick="location.reload()">🔄 Reiniciar</button>
+                    <button class="btn-primary" style="display:inline-block; width:auto; margin:0;" onclick="window.volverAlMapa ? window.volverAlMapa() : alert('Volviendo al mapa...')">🗺️ Volver al Mapa</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ESTADO GLOBAL
+        const state = {
+            name: window.EQ_ALUMNO_NOMBRE || "Alumno",
+            points: 0,
+            level: 1,
+            ptsN1: 0,
+            ptsN2: 0,
+            ptsN3: 0,
+            ptsN4: 0,
+            currentQ1: 0,
+            currentQ2: 0,
+            currentQ3: 0,
+            unlockedLevels: 1
+        };
+        window.state = state;
+
+        const MAX_POINTS = 400; // 80 + 80 + 80 + 160
+
+        // DATOS DE PREGUNTAS
+        const q1 = [
+            { tool: "Filtro por color / Filter by color", correct: 1, options: ["Sumar las celdas de un mismo color.", "Mostrar únicamente las filas que tengan un color de celda o texto específico.", "Cambiar el color de todas las celdas automáticamente.", "Borrar el color de las celdas seleccionadas."] },
+            { tool: "Bordes / Borders", correct: 0, options: ["Dibujar líneas alrededor o dentro de las celdas seleccionadas para crear cuadrículas.", "Cambiar el color de fondo de la hoja entera.", "Insertar márgenes para la impresión del documento.", "Unir varias celdas en una sola."] },
+            { tool: "Formato Condicional / Conditional Formatting", correct: 3, options: ["Proteger la celda con una contraseña condicional.", "Dar formato al texto para que parezca un título.", "Aplicar fórmulas matemáticas complejas.", "Cambiar el aspecto de una celda automáticamente basándose en su valor (ej. si es mayor a 10)."] },
+            { tool: "Hipervínculos / Hyperlinks", correct: 2, options: ["Vincular dos hojas de cálculo para sumar sus valores.", "Insertar un video directamente en la celda.", "Crear un enlace a una página web, archivo o lugar dentro del mismo documento.", "Traducir el texto de la celda a otro idioma."] },
+            { tool: "Ajustar texto / Wrap Text", correct: 0, options: ["Hacer que el texto largo se muestre en varias líneas dentro de la misma celda.", "Reducir el tamaño de la letra hasta que quepa en la celda.", "Alinear el texto al centro y al medio de la celda.", "Cortar el texto que sobra para que no se vea."] },
+            { tool: "Combinar Celdas / Merge Cells", correct: 1, options: ["Sumar el contenido numérico de dos celdas diferentes.", "Unir dos o más celdas adyacentes para crear una celda más grande.", "Mezclar el color de fondo de varias celdas.", "Combinar dos archivos de Excel en uno solo."] },
+            { tool: "Formato de número / Number Format", correct: 3, options: ["Numerar automáticamente las filas del 1 al 100.", "Cambiar la fuente de los números para que se vean como letras.", "Ocultar los números negativos en la planilla.", "Elegir cómo se muestran los valores numéricos (moneda, porcentaje, fecha, decimales)."] },
+            { tool: "Estilos de celda / Cell Styles", correct: 2, options: ["Cambiar el idioma del teclado de Excel.", "Agregar ilustraciones de fondo a la celda.", "Aplicar un conjunto predefinido de formatos (colores, fuentes, bordes) rápidamente.", "Estilizar gráficos 3D dentro de la hoja."] },
+            { tool: "Rellenar celdas / Fill Color", correct: 0, options: ["Cambiar el color de fondo de las celdas seleccionadas.", "Rellenar la celda con texto aleatorio.", "Autocompletar una serie de números hacia abajo.", "Insertar un patrón de rayas en la hoja."] },
+            { tool: "Insertar / Eliminar filas y columnas", correct: 1, options: ["Borrar el contenido de la celda sin eliminar la estructura.", "Agregar nuevas filas/columnas en blanco o quitar las existentes moviendo el resto.", "Insertar imágenes en las filas seleccionadas.", "Esconder las filas para que no se impriman."] }
+        ];
+
+        const q2 = [
+            { tool: "Filtro (por valor)", askType: "Pestaña", lang: "es", answer: "Datos", options: ["Inicio", "Insertar", "Datos", "Revisar"] },
+            { tool: "Wrap Text", askType: "Group", lang: "en", answer: "Alignment", options: ["Font", "Alignment", "Number", "Styles"] },
+            { tool: "Formato Condicional", askType: "Grupo", lang: "es", answer: "Estilos", options: ["Fuente", "Alineación", "Estilos", "Celdas"] },
+            { tool: "Hyperlinks", askType: "Tab", lang: "en", answer: "Insert", options: ["Home", "Insert", "Page Layout", "Data"] },
+            { tool: "Bordes", askType: "Pestaña", lang: "es", answer: "Inicio", options: ["Inicio", "Insertar", "Fórmulas", "Datos"] },
+            { tool: "Number Format", askType: "Group", lang: "en", answer: "Number", options: ["Font", "Alignment", "Number", "Cells"] },
+            { tool: "Combinar Celdas", askType: "Grupo", lang: "es", answer: "Alineación", options: ["Alineación", "Fuente", "Estilos", "Edición"] },
+            { tool: "Cell Styles", askType: "Tab", lang: "en", answer: "Home", options: ["Home", "Insert", "Data", "View"] },
+            { tool: "Rellenar celdas", askType: "Grupo", lang: "es", answer: "Fuente", options: ["Fuente", "Alineación", "Número", "Celdas"] },
+            { tool: "Insert / Delete rows", askType: "Group", lang: "en", answer: "Cells", options: ["Font", "Alignment", "Styles", "Cells"] }
+        ];
+
+        const q3 = [
+            { situation: "Tienes una tabla con 500 empleados y solo quieres ver en pantalla a los que pertenecen al departamento de 'Ventas'.", correct: 0, options: ["Filtro por valor / Filter by value", "Formato Condicional / Conditional Formatting", "Estilos de celda / Cell Styles"] },
+            { situation: "Escribiste 'Presupuesto Anual 2026' en A1, pero quieres que quede centrado a lo largo de las columnas A, B, C y D.", correct: 1, options: ["Ajustar texto / Wrap Text", "Combinar Celdas / Merge Cells", "Bordes / Borders"] },
+            { situation: "Quieres que Excel pinte automáticamente de rojo las celdas del inventario donde la cantidad sea menor a 10 (stock bajo).", correct: 2, options: ["Color de relleno / Fill Color", "Filtro por color / Filter by color", "Formato Condicional / Conditional Formatting"] },
+            { situation: "Necesitas que, al hacer clic en el nombre de un cliente en la celda B5, se abra automáticamente su página web.", correct: 0, options: ["Hipervínculos / Hyperlinks", "Estilos de celda / Cell Styles", "Formato de número / Number Format"] },
+            { situation: "Escribiste una descripción muy larga en una celda, pero invade la celda de al lado. Quieres que se adapte hacia abajo dentro de su misma columna.", correct: 2, options: ["Combinar Celdas / Merge Cells", "Insertar filas / Insert rows", "Ajustar texto / Wrap Text"] },
+            { situation: "Vas a imprimir una tabla, pero en la hoja blanca no se ven las líneas de separación entre las celdas. Necesitas dibujarlas.", correct: 1, options: ["Color de relleno / Fill Color", "Bordes / Borders", "Estilos de celda / Cell Styles"] },
+            { situation: "Ingresaste el número '1500' en una celda, pero quieres que se vea como '$ 1.500,00' sin tener que escribir el símbolo del dólar a mano.", correct: 0, options: ["Formato de número / Number Format", "Formato Condicional / Conditional Formatting", "Bordes / Borders"] },
+            { situation: "Quieres destacar la celda del 'Total' pintando su fondo de color amarillo vibrante usando el bote de pintura.", correct: 2, options: ["Estilos de celda / Cell Styles", "Bordes / Borders", "Rellenar celdas / Fill Color"] },
+            { situation: "Hiciste una lista del 1 al 10, pero te saltaste el número 5. Necesitas hacer un hueco entre el 4 y el 6 sin borrar nada.", correct: 1, options: ["Combinar Celdas / Merge Cells", "Insertar / Eliminar filas", "Ajustar texto / Wrap Text"] },
+            { situation: "Quieres darle rápidamente un diseño profesional a las cabeceras de tu tabla, usando los colores predeterminados 'Énfasis 1' o 'Título'.", correct: 0, options: ["Estilos de celda / Cell Styles", "Formato Condicional / Conditional Formatting", "Filtro por valor / Filter by value"] }
+        ];
+
+        const q4 = [
+            { lang: "🇪🇸", hint: "Permite ocultar filas temporalmente para mostrar solo las que cumplen un criterio o color.", answer: "Filtro", alts: ["filtro", "filtros"] },
+            { lang: "🇺🇸", hint: "Dibuja líneas sólidas alrededor de las celdas seleccionadas.", answer: "Borders", alts: ["borders", "border"] },
+            { lang: "🇪🇸", hint: "Cambia el color de la celda automáticamente si el valor es mayor o menor a cierto número.", answer: "Formato Condicional", alts: ["formato condicional", "formatocondicional"] },
+            { lang: "🇺🇸", hint: "Crea un enlace para abrir una página web o saltar a otra hoja.", answer: "Hyperlinks", alts: ["hyperlinks", "hyperlink", "link"] },
+            { lang: "🇪🇸", hint: "Hace que un texto largo se vea en varias líneas dentro de una celda estrecha.", answer: "Ajustar texto", alts: ["ajustar texto", "ajustartexto", "ajustar"] },
+            { lang: "🇺🇸", hint: "Une varias celdas adyacentes en una sola celda grande.", answer: "Merge Cells", alts: ["merge", "merge cells", "merge and center", "merge & center", "mergecenter", "merge & cells"] },
+            { lang: "🇪🇸", hint: "Aplica el símbolo de moneda ($) o decimales a los números.", answer: "Formato de número", alts: ["formato de numero", "formatonumero", "numero", "formato de numeros", "formato numero"] },
+            { lang: "🇺🇸", hint: "Aplica diseños predefinidos de Excel (como Título 1, Énfasis) a una celda.", answer: "Cell Styles", alts: ["cell styles", "styles", "cell style", "cellstyles"] },
+            { lang: "🇪🇸", hint: "El bote de pintura que cambia el color de fondo de una celda.", answer: "Rellenar celdas", alts: ["relleno", "color de relleno", "rellenar", "rellenar celdas", "rellenoceldas"] },
+            { lang: "🇺🇸", hint: "Herramienta doble para agregar o quitar filas y columnas enteras.", answer: "Insert / Delete", alts: ["insert", "delete", "insert delete", "insert/delete", "insert cells", "delete cells", "insert/delete cells"] }
+        ];
+
+        // INICIALIZACIÓN
+        window.onload = () => {
+            document.getElementById('player-name').innerText = state.name;
+            renderN1();
+        };
+
+        function addPoints(pts, category) {
+            state.points += pts;
+            state[category] += pts;
+            document.getElementById('total-score').innerText = state.points;
+            showFloatingPoints(pts);
+        }
+
+        function showFloatingPoints(pts) {
+            const el = document.createElement('div');
+            el.className = 'floating-points';
+            el.innerText = `+${pts} ⭐`;
+            el.style.left = `${window.innerWidth / 2 + (Math.random() * 50 - 25)}px`;
+            el.style.top = `${window.innerHeight / 2}px`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function unlockLevel(lvl) {
+            state.unlockedLevels = Math.max(state.unlockedLevels, lvl);
+            document.getElementById(`tab-n${lvl}`).classList.remove('locked');
+            switchTab(lvl);
+        }
+
+        function switchTab(lvl) {
+            if (lvl > state.unlockedLevels) return; // No permitir navegar a niveles bloqueados
+            
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-n${lvl}`).classList.add('active');
+            
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(`screen-n${lvl}`).classList.add('active');
+        }
+
+        /* --- NIVEL 1 --- */
+        function renderN1() {
+            if(state.currentQ1 >= q1.length) {
+                unlockLevel(2);
+                renderN2();
+                confetti();
+                return;
+            }
+            const q = q1[state.currentQ1];
+            const container = document.getElementById('n1-container');
+            const letters = ['A', 'B', 'C', 'D'];
+            
+            let html = `
+                <div class="question-counter">Pregunta ${state.currentQ1 + 1} de 10</div>
+                <div class="question-text"><strong>${q.tool}</strong></div>
+                <div class="options-grid">
+            `;
+            q.options.forEach((opt, idx) => {
+                html += `<button class="option-btn" onclick="checkN1(${idx})"><div class="option-letter">${letters[idx]}</div>${opt}</button>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+            document.getElementById('btn-next-n1').style.display = 'none';
+        }
+
+        function checkN1(selected) {
+            const q = q1[state.currentQ1];
+            const btns = document.querySelectorAll('#n1-container .option-btn');
+            btns.forEach(b => b.disabled = true);
+
+            if(selected === q.correct) {
+                btns[selected].classList.add('correct');
+                addPoints(8, 'ptsN1');
+            } else {
+                btns[selected].classList.add('wrong');
+            }
+            document.getElementById('btn-next-n1').style.display = 'block';
+        }
+
+        function nextQuestionN1() {
+            state.currentQ1++;
+            renderN1();
+        }
+
+        /* --- NIVEL 2 --- */
+        function renderN2() {
+            if(state.currentQ2 >= q2.length) {
+                unlockLevel(3);
+                renderN3();
+                confetti();
+                return;
+            }
+            const q = q2[state.currentQ2];
+            const container = document.getElementById('n2-container');
+            
+            let badge = q.lang === 'es' ? '🇪🇸' : '🇺🇸';
+            let titleWord = q.askType;
+
+            let html = `
+                <div class="question-counter">Pregunta ${state.currentQ2 + 1} de 10</div>
+                <div class="question-text">
+                    <span class="badge-title" style="background:var(--bg); border:1px solid var(--border);">${badge}</span>
+                    ¿En qué <strong>${titleWord}</strong> se encuentra la herramienta <span style="color:var(--en-color)">'${q.tool}'</span>?
+                </div>
+                <div class="n2-grid">
+            `;
+            q.options.forEach(opt => {
+                html += `<button class="n2-btn" onclick="checkN2(this, '${opt}', '${q.answer}')">${opt}</button>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+            document.getElementById('btn-next-n2').style.display = 'none';
+        }
+
+        function checkN2(btn, selected, answer) {
+            const btns = document.querySelectorAll('#n2-container .n2-btn');
+            btns.forEach(b => b.disabled = true);
+
+            if(selected === answer) {
+                btn.classList.add('correct');
+                addPoints(8, 'ptsN2');
+            } else {
+                btn.classList.add('wrong');
+            }
+            document.getElementById('btn-next-n2').style.display = 'block';
+        }
+
+        function nextQuestionN2() {
+            state.currentQ2++;
+            renderN2();
+        }
+
+        /* --- NIVEL 3 --- */
+        function renderN3() {
+            if(state.currentQ3 >= q3.length) {
+                unlockLevel(4);
+                renderN4();
+                confetti();
+                return;
+            }
+            const q = q3[state.currentQ3];
+            const container = document.getElementById('n3-container');
+            const letters = ['A', 'B', 'C'];
+            
+            let html = `
+                <div class="question-counter">Pregunta ${state.currentQ3 + 1} de 10</div>
+                <div class="question-text">${q.situation}</div>
+                <div class="options-grid">
+            `;
+            q.options.forEach((opt, idx) => {
+                html += `<button class="option-btn" onclick="checkN3(${idx})"><div class="option-letter">${letters[idx]}</div>${opt}</button>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+            document.getElementById('btn-next-n3').style.display = 'none';
+        }
+
+        function checkN3(selected) {
+            const q = q3[state.currentQ3];
+            const btns = document.querySelectorAll('#n3-container .option-btn');
+            btns.forEach(b => b.disabled = true);
+
+            if(selected === q.correct) {
+                btns[selected].classList.add('correct');
+                addPoints(8, 'ptsN3');
+            } else {
+                btns[selected].classList.add('wrong');
+            }
+            document.getElementById('btn-next-n3').style.display = 'block';
+        }
+
+        function nextQuestionN3() {
+            state.currentQ3++;
+            renderN3();
+        }
+
+        /* --- NIVEL 4 --- */
+        function renderN4() {
+            const container = document.getElementById('n4-container');
+            let html = '';
+            q4.forEach((q, idx) => {
+                html += `
+                    <div class="n4-row" id="n4-row-${idx}">
+                        <div class="n4-header">
+                            <span class="lang-badge">${q.lang}</span>
+                            <span class="n4-hint">${q.hint}</span>
+                        </div>
+                        <div class="n4-input-group">
+                            <input type="text" class="formula-input" id="n4-input-${idx}" placeholder="Escribe el nombre...">
+                            <button class="n4-verify-btn" id="n4-btn-${idx}" onclick="verifyN4(${idx})">Verificar</button>
+                        </div>
+                        <div class="n4-feedback" id="n4-feedback-${idx}"></div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function normalizeStr(str) {
+            return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "");
+        }
+
+        function verifyN4(idx) {
+            const inputEl = document.getElementById(`n4-input-${idx}`);
+            const btnEl = document.getElementById(`n4-btn-${idx}`);
+            const feedbackEl = document.getElementById(`n4-feedback-${idx}`);
+            const q = q4[idx];
+            
+            let val = normalizeStr(inputEl.value);
+            
+            if(val === "") return;
+
+            if(q.alts.map(a => normalizeStr(a)).includes(val) || normalizeStr(q.answer) === val) {
+                inputEl.classList.remove('error');
+                inputEl.classList.add('success');
+                btnEl.disabled = true;
+                btnEl.innerText = "✓";
+                feedbackEl.innerHTML = `<span class="text-green">✓ Correcto: ${q.answer}</span>`;
+                addPoints(16, 'ptsN4');
+            } else {
+                inputEl.classList.remove('error');
+                void inputEl.offsetWidth; // trigger reflow for animation
+                inputEl.classList.add('error');
+                feedbackEl.innerHTML = `<span class="text-red">❌ Incorrecto. Intenta de nuevo.</span>`;
+            }
+        }
+
+        /* --- REPORTE FINAL --- */
+        function showCompletion() {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-report').classList.add('active');
+
+            document.getElementById('final-score').innerHTML = `${state.points}<br><span style="font-size: 1rem; color: var(--muted);">/ ${MAX_POINTS}</span>`;
+            
+            let percent = (state.points / MAX_POINTS) * 100;
+            document.getElementById('final-circle').style.setProperty('--progress', `${percent}%`);
+
+            document.getElementById('rep-n1').innerText = state.ptsN1;
+            document.getElementById('rep-n2').innerText = state.ptsN2;
+            document.getElementById('rep-n3').innerText = state.ptsN3;
+            document.getElementById('rep-n4').innerText = state.ptsN4;
+
+            let msg = "";
+            let statusText = "";
+            let statusColor = "";
+
+            if(state.points >= 360) {
+                statusText = "✅ ESTADO: APROBADO";
+                statusColor = "var(--green)";
+                msg = "¡Excelente! Dominas perfectamente las herramientas de Excel. 🏆";
+                confetti();
+            } else if(state.points >= 280) {
+                statusText = "❌ ESTADO: REPROBADO";
+                statusColor = "var(--yellow)";
+                msg = "¡Muy bien! Un buen repaso, pero necesitas al menos 360 puntos (90%) para aprobar. 👍";
+            } else if(state.points >= 200) {
+                statusText = "❌ ESTADO: REPROBADO";
+                statusColor = "var(--yellow)";
+                msg = "Llegaste a 200 puntos (50%), pero necesitas 360 puntos (90%) para aprobar. 📚";
+            } else {
+                statusText = "❌ ESTADO: REPROBADO";
+                statusColor = "var(--red)";
+                msg = "Necesitas practicar más. ¡No te rindas y vuelve a intentarlo! 💪";
+            }
+
+            document.getElementById('report-status').innerText = statusText;
+            document.getElementById('report-status').style.color = statusColor;
+            document.getElementById('report-msg').innerText = msg;
+            
+            // Exponer estado a la plataforma LMS por si lo requiere
+            window.EQ_COMPLETED = (state.points >= 360);
+        }
+
+        /* --- ANIMACIONES --- */
+        function confetti() {
+            for(let i=0; i<50; i++) {
+                let conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-10px';
+                conf.style.width = '10px';
+                conf.style.height = '10px';
+                conf.style.backgroundColor = ['#2ecc71', '#4a9eff', '#f1c40f', '#e74c3c'][Math.floor(Math.random()*4)];
+                conf.style.zIndex = '9999';
+                conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                conf.style.transition = 'top 2s ease-in, transform 2s linear, opacity 2s';
+                document.body.appendChild(conf);
+
+                setTimeout(() => {
+                    conf.style.top = '100vh';
+                    conf.style.transform = `rotate(${Math.random() * 720}deg) translateX(${Math.random() * 100 - 50}px)`;
+                    conf.style.opacity = '0';
+                }, 50);
+
+                setTimeout(() => conf.remove(), 2000);
+            }
+        }
+    </script>
+</body>
+</html>

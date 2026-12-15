@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - MAYUSC</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255,255,255,0.06);
+            --border: rgba(255,255,255,0.12);
+            --green: #2ecc71;
+            --excel-green: #217346;
+            --blue: #4a9eff;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+            --font: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            line-height: 1.5;
+            padding-bottom: 40px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* HEADER */
+        header {
+            position: sticky;
+            top: 0;
+            background: rgba(15, 17, 23, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-title {
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 14px;
+        }
+
+        .stat-pill {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 5px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* TABS */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+            scrollbar-width: none;
+        }
+        
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-btn {
+            background: var(--card);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .tab-btn:hover:not(.locked) {
+            background: rgba(255,255,255,0.1);
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            background: var(--text);
+            color: var(--bg);
+            border-color: var(--text);
+        }
+
+        .tab-btn.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-style: dashed;
+        }
+
+        .tab-btn.tab-n1 { border-bottom: 3px solid var(--blue); }
+        .tab-btn.tab-n2 { border-bottom: 3px solid var(--yellow); }
+        .tab-btn.tab-n3 { border-bottom: 3px solid var(--red); }
+        .tab-btn.active.tab-n1 { background: var(--blue); color: #fff; border-color: var(--blue); }
+        .tab-btn.active.tab-n2 { background: var(--yellow); color: #000; border-color: var(--yellow); }
+        .tab-btn.active.tab-n3 { background: var(--red); color: #fff; border-color: var(--red); }
+
+        /* CONTAINERS & CARDS */
+        .content-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        p {
+            margin-bottom: 12px;
+            color: var(--text);
+            font-size: 15px;
+        }
+
+        /* EXCEL STYLES */
+        .syntax-box {
+            background: rgba(33, 115, 70, 0.15);
+            border-left: 4px solid var(--excel-green);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            font-family: monospace;
+            font-size: 16px;
+            color: #7fffc4;
+            margin-bottom: 15px;
+        }
+
+        .formula-display {
+            background: #1a1f2e;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 16px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+        }
+        
+        .formula-display .fn { color: #dcdcaa; }
+        .formula-display .arg { color: #4a9eff; }
+        .formula-display .str { color: #ce9178; }
+
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            font-size: 14px;
+            background: #1a1f2e;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .excel-table th, .excel-table td {
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        .excel-table th {
+            background: rgba(255,255,255,0.1);
+            color: var(--muted);
+            font-weight: normal;
+            text-align: center;
+        }
+        
+        .excel-table td:first-child {
+            background: rgba(255,255,255,0.05);
+            color: var(--muted);
+            text-align: center;
+            width: 40px;
+        }
+
+        /* QUIZ STYLES */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .badge-blue { background: rgba(74, 158, 255, 0.2); color: var(--blue); }
+        .badge-yellow { background: rgba(241, 196, 15, 0.2); color: var(--yellow); }
+        .badge-red { background: rgba(231, 76, 60, 0.2); color: var(--red); }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            padding: 12px 15px;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 15px;
+            text-align: left;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.3);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .opt-letter {
+            background: rgba(255,255,255,0.1);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .option-btn.correct {
+            background: rgba(46, 204, 113, 0.15);
+            border-color: var(--green);
+        }
+
+        .option-btn.correct .opt-letter {
+            background: var(--green);
+            color: #000;
+        }
+
+        .option-btn.wrong {
+            background: rgba(231, 76, 60, 0.15);
+            border-color: var(--red);
+        }
+
+        .option-btn.wrong .opt-letter {
+            background: var(--red);
+            color: #fff;
+        }
+
+        /* INPUTS N3 */
+        .formula-input {
+            width: 100%;
+            background: #1a1f2e;
+            border: 1px solid var(--border);
+            color: #7fffc4;
+            font-family: monospace;
+            font-size: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        .formula-input:focus {
+            border-color: var(--blue);
+        }
+
+        .formula-input.correct-input {
+            border-color: var(--green);
+            background: rgba(46, 204, 113, 0.1);
+        }
+
+        .formula-input.wrong-input {
+            border-color: var(--red);
+            background: rgba(231, 76, 60, 0.1);
+        }
+
+        /* BUTTONS */
+        .btn {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: rgba(255,255,255,0.15);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #3a8ee6;
+        }
+
+        .btn-next {
+            background: var(--green);
+            color: #000;
+            border-color: var(--green);
+            margin-top: 15px;
+            width: 100%;
+            display: none; /* hidden until answer */
+        }
+        
+        .btn-next:hover:not(:disabled) {
+            background: #27ae60;
+        }
+
+        /* FEEDBACK */
+        .feedback-msg {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .feedback-green { color: var(--green); }
+        .feedback-red { color: var(--red); }
+        .feedback-yellow { color: var(--yellow); }
+
+        .hint-text {
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+
+        /* COMPLETION SCREEN */
+        .score-badge {
+            background: rgba(241, 196, 15, 0.15);
+            border: 2px solid var(--yellow);
+            color: var(--yellow);
+            font-size: 32px;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            border-radius: 16px;
+            margin: 20px 0;
+        }
+
+        .progress-bar-bg {
+            background: var(--card);
+            border-radius: 10px;
+            height: 12px;
+            width: 100%;
+            margin: 15px 0;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .progress-bar-fill {
+            background: var(--green);
+            height: 100%;
+            width: 0%;
+            transition: width 1s ease-out;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            padding: 10px 0;
+            font-size: 14px;
+        }
+        .detail-row:last-child { border-bottom: none; }
+
+        .report-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .report-actions .btn {
+            width: 100%;
+            padding: 12px;
+        }
+
+        .pass-msg {
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            margin-top: 15px;
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .floating-pts {
+            position: absolute;
+            color: var(--yellow);
+            font-weight: bold;
+            font-size: 16px;
+            pointer-events: none;
+            animation: floatUp 1s forwards;
+            z-index: 50;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-40px) scale(1.2); }
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .hidden { display: none !important; }
+        
+        .q-container {
+            position: relative;
+        }
+        
+        .n3-exercise {
+            border-left: 3px solid var(--red);
+            padding-left: 15px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+
+    <header>
+        <div class="header-title">📗 MAYUSC</div>
+        <div class="header-stats">
+            <div class="stat-pill">👤 <span id="alumno-name">Alumno</span></div>
+            <div class="stat-pill">⭐ <span id="pts-display">0</span> / 200</div>
+            <div class="stat-pill">🎯 Nivel <span id="lvl-display">1</span></div>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <div class="tab-btn active" onclick="showTab('teoria')" id="tab-btn-teoria">📖 Teoría</div>
+        <div class="tab-btn locked tab-n1" id="tab-btn-n1">🔵 Nivel 1</div>
+        <div class="tab-btn locked tab-n2" id="tab-btn-n2">🟡 Nivel 2</div>
+        <div class="tab-btn locked tab-n3" id="tab-btn-n3">🔴 Nivel 3</div>
+    </div>
+
+    <div class="content-container">
+        <!-- TEMPLATE: TABLA DE DATOS -->
+        <template id="data-table-tpl">
+            <div class="card">
+                <div class="card-title">🏫 Lista de Alumnos</div>
+                <table class="excel-table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>A (Nombre)</th>
+                            <th>B (Apellido)</th>
+                            <th>C (Curso)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>2</td><td>Sofía</td><td>pérez</td><td>3ro A</td></tr>
+                        <tr><td>3</td><td>lucas</td><td>GOMEZ</td><td>4to B</td></tr>
+                        <tr><td>4</td><td>Valentina</td><td>rUiz</td><td>2do c</td></tr>
+                        <tr><td>5</td><td>mateo</td><td>silva</td><td>5to A</td></tr>
+                        <tr><td>6</td><td>CaMiLa</td><td>torres</td><td>1ro B</td></tr>
+                        <tr><td>7</td><td>juan</td><td>diaz</td><td>3ro A</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+
+        <!-- TAB: TEORÍA -->
+        <div id="tab-teoria" class="tab-content active">
+            <div class="card">
+                <div class="card-title">🤔 ¿Qué hace la función MAYUSC?</div>
+                <p>¿Alguna vez escribiste un título larguísimo y te diste cuenta tarde de que debías ponerlo todo en mayúsculas?</p>
+                <p>Imaginá que tenés un botón mágico en tu teclado que agarra cualquier palabra y la hace "gritar" escribiéndola en letras gigantes. ¡Así no tenés que borrar y volver a escribir letra por letra!</p>
+                <p>En Excel, la función <strong>MAYUSC</strong> hace exactamente eso. Toma un texto, sin importar cómo esté escrito (todo minúscula o mezclado con mayúsculas), y lo transforma completamente a letras MAYÚSCULAS.</p>
+                <p>Es súper útil en el colegio cuando descargas listas de alumnos, registros de asistencia o inventarios, y querés que todos los nombres se vean ordenados, prolijos y uniformes.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📝 Sintaxis (Cómo se escribe)</div>
+                <div class="syntax-box">
+                    =MAYUSC(texto)
+                </div>
+                <p>La función es súper sencilla, solo necesita un argumento obligatorio:</p>
+                <ul style="list-style-position: inside; margin-bottom: 10px;">
+                    <li style="color: var(--blue); margin-bottom: 5px;"><strong>texto</strong> (Obligatorio): El texto directamente entre comillas, o la referencia a la celda que contiene las palabras que querés transformar.</li>
+                </ul>
+            </div>
+
+            <div id="teoria-table-container"></div>
+
+            <div class="card">
+                <div class="card-title">💡 Ejemplos Paso a Paso</div>
+                
+                <p><strong>Ejemplo 1: Una celda simple</strong></p>
+                <div class="formula-display">
+                    =<span class="fn">MAYUSC</span>(<span class="arg">A3</span>)
+                </div>
+                <p>👉 <strong>Devuelve:</strong> "LUCAS".<br>La celda A3 dice "lucas" en minúsculas, y Excel lo convierte todo a mayúsculas.</p>
+                
+                <hr style="border-color: var(--border); margin: 15px 0;">
+
+                <p><strong>Ejemplo 2: Texto directo</strong></p>
+                <div class="formula-display">
+                    =<span class="fn">MAYUSC</span>(<span class="str">"aprobado"</span>)
+                </div>
+                <p>👉 <strong>Devuelve:</strong> "APROBADO".<br>Si escribís la palabra directamente en la fórmula, tenés que ponerla entre comillas.</p>
+
+                <hr style="border-color: var(--border); margin: 15px 0;">
+
+                <p><strong>Ejemplo 3: Uniendo textos (Avanzado)</strong></p>
+                <div class="formula-display">
+                    =<span class="fn">MAYUSC</span>(<span class="arg">A6</span> & <span class="str">" "</span> & <span class="arg">B6</span>)
+                </div>
+                <p>👉 <strong>Devuelve:</strong> "CAMILA TORRES".<br>Primero Excel une "CaMiLa", un espacio, y "torres". Luego MAYUSC transforma toda esa mezcla a mayúsculas limpias.</p>
+
+                <button class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="unlockLevel1()">¡Entendido! Ir al Nivel 1 →</button>
+            </div>
+        </div>
+
+        <!-- TAB: NIVEL 1 -->
+        <div id="tab-n1" class="tab-content">
+            <div id="n1-table-container"></div>
+            
+            <div class="card" id="n1-quiz-card">
+                <div class="badge badge-blue">Nivel 1: ¿Qué resultado da? (+10 ⭐)</div>
+                <div class="card-title" id="n1-q-counter">Pregunta 1 de 5</div>
+                
+                <div id="n1-q-container" class="q-container">
+                    <p style="margin-bottom: 15px;">¿Qué resultado devolverá esta fórmula según la tabla de arriba?</p>
+                    <div class="formula-display" id="n1-formula"></div>
+                    <div id="n1-options"></div>
+                    <div id="n1-feedback" class="feedback-msg"></div>
+                    <button id="n1-btn-next" class="btn btn-next" onclick="nextQ1()">Siguiente →</button>
+                </div>
+            </div>
+
+            <div class="card hidden" id="n1-complete-card">
+                <div class="card-title">🎉 ¡Nivel 1 Completado!</div>
+                <p>Entendiste perfectamente cómo Excel procesa la función MAYUSC.</p>
+                <button class="btn btn-primary" onclick="unlockLevel2()">Ir al Nivel 2 →</button>
+            </div>
+        </div>
+
+        <!-- TAB: NIVEL 2 -->
+        <div id="tab-n2" class="tab-content">
+            <div id="n2-table-container"></div>
+
+            <div class="card" id="n2-quiz-card">
+                <div class="badge badge-yellow">Nivel 2: ¿Cuál es la fórmula? (+10 ⭐)</div>
+                <div class="card-title" id="n2-q-counter">Pregunta 1 de 5</div>
+                
+                <div id="n2-q-container" class="q-container">
+                    <p id="n2-question" style="font-size: 16px; margin-bottom: 20px;"></p>
+                    <div id="n2-options"></div>
+                    <div id="n2-feedback" class="feedback-msg"></div>
+                    <button id="n2-btn-next" class="btn btn-next" onclick="nextQ2()">Siguiente →</button>
+                </div>
+            </div>
+
+            <div class="card hidden" id="n2-complete-card">
+                <div class="card-title">🚀 ¡Nivel 2 Completado!</div>
+                <p>¡Genial! Ya sabés identificar la sintaxis correcta. Ahora te toca escribirla.</p>
+                <button class="btn btn-primary" onclick="unlockLevel3()">Ir al Nivel 3 →</button>
+            </div>
+        </div>
+
+        <!-- TAB: NIVEL 3 -->
+        <div id="tab-n3" class="tab-content">
+            <div id="n3-table-container"></div>
+
+            <div class="card">
+                <div class="badge badge-red">Nivel 3: Desafío de Escritura (+20 ⭐)</div>
+                <p>Escribí la fórmula correcta para cada caso usando la tabla de arriba. ¡Cuidado con la ortografía y los paréntesis!</p>
+                
+                <div id="n3-exercises-container"></div>
+            </div>
+
+            <div class="card">
+                <button class="btn" style="width: 100%; justify-content: center; background: rgba(255,255,255,0.1);" onclick="showCompletion()">📊 Ver reporte final →</button>
+            </div>
+        </div>
+
+        <!-- TAB: REPORTE -->
+        <div id="tab-reporte" class="tab-content">
+            <div class="card">
+                <div class="card-title" style="justify-content: center; font-size: 24px;" id="reporte-title">🏆 ¡Reporte de Excel Quest!</div>
+                <p style="text-align: center; margin-bottom: 20px;">Alumno: <strong id="reporte-alumno-name"></strong></p>
+                
+                <div class="score-badge">
+                    <span id="final-score">0</span> / 200 pts
+                </div>
+
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="final-progress"></div>
+                </div>
+                
+                <div id="pass-message" class="pass-msg"></div>
+
+                <div style="margin-top: 30px;">
+                    <div class="detail-row">
+                        <span>🔵 Nivel 1 (Identificar resultado)</span>
+                        <span id="detail-n1">0 / 50</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>🟡 Nivel 2 (Elegir fórmula)</span>
+                        <span id="detail-n2">0 / 50</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>🔴 Nivel 3 (Escribir fórmula)</span>
+                        <span id="detail-n3">0 / 100</span>
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <button class="btn btn-primary" id="btn-reiniciar" onclick="location.reload()">🔄 Reiniciar lección</button>
+                    <button class="btn" style="background: rgba(255,255,255,0.1);" onclick="window.volverAlMapa ? window.volverAlMapa() : alert('El wrapper manejará esta acción.')">🗺️ Volver al mapa</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* ESTADO GLOBAL REQUERIDO */
+        let state = {
+            name: '',
+            points: 0,
+            level: 1,
+            ptsN1: 0,
+            ptsN2: 0,
+            ptsN3: 0,
+        };
+        window.state = state;
+
+        /* DATOS DE LAS PREGUNTAS */
+        const q1 = [
+            { id: 1, formula: '=MAYUSC(A2)', opts: ['Sofía', 'SOFÍA', 'sofía', 'SOFiA'], ans: 1 },
+            { id: 2, formula: '=MAYUSC(B3)', opts: ['gomez', 'Gomez', 'GOMEZ', 'GÓMEZ'], ans: 2 },
+            { id: 3, formula: '=MAYUSC(A5)', opts: ['mateo', 'Mateo', 'MATEO', 'mATEO'], ans: 2 },
+            { id: 4, formula: '=MAYUSC(B4)', opts: ['ruiz', 'rUiz', 'RUIZ', 'Ruiz'], ans: 2 },
+            { id: 5, formula: '=MAYUSC(C2)', opts: ['3ro a', '3ro A', '3RO a', '3RO A'], ans: 3 }
+        ];
+
+        const q2 = [
+            { id: 1, q: 'Queremos convertir el nombre de Valentina (celda A4) a mayúsculas. ¿Qué fórmula usás?', opts: ['=MAYUSC(A4)', '=MAYUSC(Valentina)', '=MAYUSC("A4")'], ans: 0 },
+            { id: 2, q: 'Queremos que el apellido de Juan (celda B7) se vea todo en mayúsculas.', opts: ['=MAYUS(B7)', '=MAYUSCULAS(B7)', '=MAYUSC(B7)'], ans: 2 },
+            { id: 3, q: 'Queremos convertir el texto "aprobado" a mayúsculas escribiéndolo directamente en la fórmula.', opts: ['=MAYUSC("aprobado")', '=MAYUSC(aprobado)', '=TEXTO.MAYUSC("aprobado")'], ans: 0 },
+            { id: 4, q: 'Queremos convertir a mayúsculas el curso de Lucas (celda C3).', opts: ['=MAYUSC(3)', '=MAYUSC(C3)', '=MAYUSC(C4)'], ans: 1 },
+            { id: 5, q: '¿Cuál es la forma correcta de usar la función MAYUSC para transformar el contenido de la celda A6?', opts: ['=A6.MAYUSC()', '=MAYUSC[A6]', '=MAYUSC(A6)'], ans: 2 }
+        ];
+
+        const q3 = [
+            { id: 1, q: 'Escribí la fórmula para pasar a mayúsculas el nombre de Sofía (celda A2).', hint: 'Solo necesitás usar el nombre de la función y la referencia a la celda.', ans: '=MAYUSC(A2)', alts: ['=mayusc(A2)'] },
+            { id: 2, q: 'Escribí la fórmula para convertir el apellido de Mateo a mayúsculas.', hint: 'Verificá en qué celda está el apellido de Mateo.', ans: '=MAYUSC(B5)', alts: ['=mayusc(B5)'] },
+            { id: 3, q: 'Escribí la fórmula para convertir la palabra "excel" a mayúsculas, poniéndola directamente adentro de los paréntesis.', hint: 'Recordá usar comillas cuando escribís palabras directamente.', ans: '=MAYUSC("excel")', alts: ['=mayusc("excel")', "=MAYUSC('excel')"] },
+            { id: 4, q: 'Convertí a mayúsculas el curso de Camila.', hint: 'Fijate en qué fila y columna (curso) está Camila.', ans: '=MAYUSC(C6)', alts: ['=mayusc(C6)'] },
+            { id: 5, q: 'Escribí la fórmula para unir el nombre de Sofía (A2) y su apellido (B2) con un espacio en el medio, y convertir todo ese resultado a mayúsculas usando MAYUSC.', hint: 'Avanzado: usá el símbolo & para unir, igual que en el Ejemplo 3 de la teoría.', ans: '=MAYUSC(A2&" "&B2)', alts: ['=mayusc(A2&" "&B2)', '=MAYUSC(A2 & " " & B2)', '=MAYUSC(A2&" "&B2)'] }
+        ];
+
+        let currentQ1 = 0;
+        let currentQ2 = 0;
+
+        /* INICIALIZACIÓN */
+        function startApp() {
+            // Nombre del alumno desde variable global o fallback
+            state.name = window.EQ_ALUMNO_NOMBRE || "Alumno";
+            document.getElementById('alumno-name').innerText = state.name;
+            document.getElementById('reporte-alumno-name').innerText = state.name;
+
+            // Inyectar tablas
+            const tpl = document.getElementById('data-table-tpl').innerHTML;
+            document.getElementById('teoria-table-container').innerHTML = tpl;
+            document.getElementById('n1-table-container').innerHTML = tpl;
+            document.getElementById('n2-table-container').innerHTML = tpl;
+            document.getElementById('n3-table-container').innerHTML = tpl;
+
+            buildQuiz1();
+            buildQuiz2();
+            buildQuiz3();
+        }
+
+        /* NAVEGACIÓN DE TABS */
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('tab-' + tabId).classList.add('active');
+            let btn = document.getElementById('tab-btn-' + tabId);
+            if(btn) btn.classList.add('active');
+        }
+
+        function unlockLevel1() {
+            let btn = document.getElementById('tab-btn-n1');
+            btn.classList.remove('locked');
+            btn.onclick = () => showTab('n1');
+            showTab('n1');
+        }
+
+        function unlockLevel2() {
+            let btn = document.getElementById('tab-btn-n2');
+            btn.classList.remove('locked');
+            btn.onclick = () => showTab('n2');
+            showTab('n2');
+        }
+
+        function unlockLevel3() {
+            let btn = document.getElementById('tab-btn-n3');
+            btn.classList.remove('locked');
+            btn.onclick = () => showTab('n3');
+            showTab('n3');
+        }
+
+        function updateHeader() {
+            document.getElementById('pts-display').innerText = state.points;
+            document.getElementById('lvl-display').innerText = state.level;
+        }
+
+        function addPoints(pts, element) {
+            state.points += pts;
+            updateHeader();
+            
+            const floatEl = document.createElement('div');
+            floatEl.className = 'floating-pts';
+            floatEl.innerText = `+${pts} ⭐`;
+            
+            // Posicionar relativo al elemento clickeado
+            const rect = element.getBoundingClientRect();
+            floatEl.style.left = (rect.left + rect.width / 2 - 20) + 'px';
+            floatEl.style.top = (rect.top + window.scrollY - 20) + 'px';
+            
+            document.body.appendChild(floatEl);
+            setTimeout(() => floatEl.remove(), 1000);
+        }
+
+        function escHtml(unsafe) {
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        /* NIVEL 1 */
+        function buildQuiz1() {
+            if (currentQ1 >= q1.length) {
+                document.getElementById('n1-quiz-card').classList.add('hidden');
+                document.getElementById('n1-complete-card').classList.remove('hidden');
+                state.level = Math.max(state.level, 2);
+                updateHeader();
+                confetti();
+                return;
+            }
+
+            let q = q1[currentQ1];
+            document.getElementById('n1-q-counter').innerText = `Pregunta ${currentQ1 + 1} de ${q1.length}`;
+            
+            let fHtml = q.formula.replace('MAYUSC', '<span class="fn">MAYUSC</span>');
+            let arg = q.formula.substring(q.formula.indexOf('(')+1, q.formula.indexOf(')'));
+            fHtml = fHtml.replace(arg, `<span class="arg">${arg}</span>`);
+            document.getElementById('n1-formula').innerHTML = fHtml;
+
+            let optsHtml = '';
+            let letters = ['A', 'B', 'C', 'D'];
+            q.opts.forEach((opt, idx) => {
+                optsHtml += `
+                    <button class="option-btn" id="n1-opt-${idx}" onclick="answerQ1(${idx}, this)">
+                        <div class="opt-letter">${letters[idx]}</div>
+                        <div>${escHtml(opt)}</div>
+                    </button>
+                `;
+            });
+            
+            document.getElementById('n1-options').innerHTML = optsHtml;
+            document.getElementById('n1-feedback').style.display = 'none';
+            document.getElementById('n1-btn-next').style.display = 'none';
+        }
+
+        function answerQ1(idx, btn) {
+            // Deshabilitar todas las opciones
+            document.querySelectorAll('#n1-options .option-btn').forEach(el => el.disabled = true);
+            
+            let q = q1[currentQ1];
+            let feedback = document.getElementById('n1-feedback');
+            
+            if (idx === q.ans) {
+                btn.classList.add('correct');
+                feedback.innerText = "¡Correcto!";
+                feedback.className = "feedback-msg feedback-green";
+                addPoints(10, btn);
+                state.ptsN1 += 10;
+            } else {
+                btn.classList.add('wrong');
+                feedback.innerText = "Respuesta incorrecta.";
+                feedback.className = "feedback-msg feedback-red";
+            }
+            
+            feedback.style.display = 'block';
+            document.getElementById('n1-btn-next').style.display = 'block';
+        }
+
+        function nextQ1() {
+            currentQ1++;
+            buildQuiz1();
+        }
+
+        /* NIVEL 2 */
+        function buildQuiz2() {
+            if (currentQ2 >= q2.length) {
+                document.getElementById('n2-quiz-card').classList.add('hidden');
+                document.getElementById('n2-complete-card').classList.remove('hidden');
+                state.level = Math.max(state.level, 3);
+                updateHeader();
+                confetti();
+                return;
+            }
+
+            let q = q2[currentQ2];
+            document.getElementById('n2-q-counter').innerText = `Pregunta ${currentQ2 + 1} de ${q2.length}`;
+            document.getElementById('n2-question').innerText = q.q;
+
+            let optsHtml = '';
+            let letters = ['A', 'B', 'C'];
+            q.opts.forEach((opt, idx) => {
+                optsHtml += `
+                    <button class="option-btn" id="n2-opt-${idx}" onclick="answerQ2(${idx}, this)">
+                        <div class="opt-letter">${letters[idx]}</div>
+                        <div style="font-family: monospace; color: #7fffc4;">${escHtml(opt)}</div>
+                    </button>
+                `;
+            });
+            
+            document.getElementById('n2-options').innerHTML = optsHtml;
+            document.getElementById('n2-feedback').style.display = 'none';
+            document.getElementById('n2-btn-next').style.display = 'none';
+        }
+
+        function answerQ2(idx, btn) {
+            document.querySelectorAll('#n2-options .option-btn').forEach(el => el.disabled = true);
+            
+            let q = q2[currentQ2];
+            let feedback = document.getElementById('n2-feedback');
+            
+            if (idx === q.ans) {
+                btn.classList.add('correct');
+                feedback.innerText = "¡Correcto!";
+                feedback.className = "feedback-msg feedback-green";
+                addPoints(10, btn);
+                state.ptsN2 += 10;
+            } else {
+                btn.classList.add('wrong');
+                feedback.innerText = "Respuesta incorrecta.";
+                feedback.className = "feedback-msg feedback-red";
+            }
+            
+            feedback.style.display = 'block';
+            document.getElementById('n2-btn-next').style.display = 'block';
+        }
+
+        function nextQ2() {
+            currentQ2++;
+            buildQuiz2();
+        }
+
+        /* NIVEL 3 */
+        function buildQuiz3() {
+            let html = '';
+            q3.forEach((q, idx) => {
+                html += `
+                    <div class="n3-exercise">
+                        <p><strong>${idx + 1}.</strong> ${escHtml(q.q)}</p>
+                        <div class="hint-text">💡 Pista: ${escHtml(q.hint)}</div>
+                        <input type="text" id="n3-input-${idx}" class="formula-input" placeholder="Escribí tu fórmula acá..." autocomplete="off" spellcheck="false">
+                        <button class="btn btn-primary" id="n3-btn-${idx}" onclick="verifyQ3(${idx}, this)">Verificar</button>
+                        <div id="n3-feedback-${idx}" class="feedback-msg"></div>
+                    </div>
+                `;
+            });
+            document.getElementById('n3-exercises-container').innerHTML = html;
+        }
+
+        function verifyQ3(idx, btn) {
+            if(btn.disabled) return;
+            
+            let q = q3[idx];
+            let input = document.getElementById(`n3-input-${idx}`);
+            let val = input.value;
+            let feedback = document.getElementById(`n3-feedback-${idx}`);
+            
+            if (!val.trim()) {
+                feedback.innerText = "Escribí una fórmula antes de verificar.";
+                feedback.className = "feedback-msg feedback-yellow";
+                feedback.style.display = 'block';
+                return;
+            }
+
+            // Normalización
+            let normVal = val.trim().toLowerCase().replace(/ /g, '').replace(/”/g, '"').replace(/“/g, '"').replace(/''/g, '"');
+            let correctNorm = q.ans.toLowerCase().replace(/ /g, '');
+            let altsNorm = q.alts ? q.alts.map(a => a.toLowerCase().replace(/ /g, '')) : [];
+
+            // Deshabilitar tras un intento (Regla final)
+            btn.disabled = true;
+            input.disabled = true;
+
+            if (normVal === correctNorm || altsNorm.includes(normVal)) {
+                input.classList.add('correct-input');
+                feedback.innerText = `¡Correcto! ${q.ans}`;
+                feedback.className = "feedback-msg feedback-green";
+                addPoints(20, btn);
+                state.ptsN3 += 20;
+            } else {
+                input.classList.add('wrong-input');
+                feedback.innerText = "Incorrecto.";
+                feedback.className = "feedback-msg feedback-red";
+            }
+            feedback.style.display = 'block';
+        }
+
+        /* REPORTE Y COMPLETADO */
+        function showCompletion() {
+            showTab('reporte');
+            
+            document.getElementById('final-score').innerText = state.points;
+            document.getElementById('detail-n1').innerText = `${state.ptsN1} / 50`;
+            document.getElementById('detail-n2').innerText = `${state.ptsN2} / 50`;
+            document.getElementById('detail-n3').innerText = `${state.ptsN3} / 100`;
+
+            setTimeout(() => {
+                let pct = (state.points / 200) * 100;
+                document.getElementById('final-progress').style.width = pct + '%';
+            }, 300);
+
+            let passMsg = document.getElementById('pass-message');
+            let btnReiniciar = document.getElementById('btn-reiniciar');
+            
+            // Regla de aprobación >= 90% (180 pts)
+            if (state.points >= 180) {
+                passMsg.innerHTML = "✅ ¡Lección completada!";
+                passMsg.style.color = "var(--green)";
+                btnReiniciar.classList.remove('btn-primary');
+                confetti();
+                confetti();
+            } else {
+                passMsg.innerHTML = `❌ Necesitás el 90% para completar esta lección.<br><span style="font-size:14px; font-weight:normal; color:var(--muted)">Tu puntaje: ${state.points}/200. ¡Volvé a intentarlo!</span>`;
+                passMsg.style.color = "var(--red)";
+                btnReiniciar.classList.add('btn-primary'); // Más prominente
+                btnReiniciar.style.transform = "scale(1.05)";
+                btnReiniciar.style.border = "2px solid var(--red)";
+            }
+            
+            // Scroll top
+            window.scrollTo(0,0);
+        }
+
+        /* EFECTO CONFETTI */
+        function confetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const pieces = [];
+            const colors = ['#2ecc71', '#4a9eff', '#f1c40f', '#e74c3c', '#9b59b6'];
+            
+            for (let i = 0; i < 60; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: Math.random() * 10 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speed: Math.random() * 3 + 2,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 0.2 - 0.1
+                });
+            }
+            
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+                
+                pieces.forEach(p => {
+                    p.y += p.speed;
+                    p.angle += p.spin;
+                    
+                    if (p.y < canvas.height) active = true;
+                    
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                    ctx.restore();
+                });
+                
+                if (active) requestAnimationFrame(animate);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            
+            animate();
+        }
+
+        // Init
+        window.addEventListener('DOMContentLoaded', startApp);
+
+    </script>
+</body>
+</html>

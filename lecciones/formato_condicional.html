@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - Combinar Celdas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.12);
+            --excel-green: #217346;
+            --blue: #4a9eff;
+            --green: #2ecc71;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+            --en-color: #7ec8ff;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .excel-card {
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+        }
+
+        .btn-nav {
+            padding: 0.75rem 1.5rem;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            color: var(--muted);
+        }
+
+        .btn-nav.active {
+            color: var(--excel-green);
+            border-bottom-color: var(--excel-green);
+            background: rgba(33, 115, 70, 0.1);
+        }
+
+        .btn-nav.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+            text-align: left;
+            width: 100%;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .option-btn.correct {
+            background: rgba(46, 204, 113, 0.2) !important;
+            border-color: var(--green) !important;
+        }
+
+        .option-btn.wrong {
+            background: rgba(231, 76, 60, 0.2) !important;
+            border-color: var(--red) !important;
+        }
+
+        .formula-input {
+            background: #1a1f2e;
+            color: #7fffc4;
+            font-family: 'Fira Code', monospace;
+            border: 1px solid var(--border);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            width: 100%;
+            outline: none;
+        }
+
+        .badge-es { background: #ffdf00; color: #000; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+        .badge-en { background: #002395; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+
+        .floating-pts {
+            position: fixed;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            font-weight: bold;
+            z-index: 100;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+
+        .hidden { display: none; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <header class="fixed top-0 left-0 right-0 z-50 bg-[#0f1117ee] border-b border-white/10 px-6 py-3 flex justify-between items-center backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <span class="text-xl">🔗</span>
+            <h1 class="font-bold text-sm md:text-base">
+                Combinar Celdas <span class="text-white/40">/ Merge Cells</span>
+            </h1>
+        </div>
+        <div class="flex items-center gap-4 text-sm">
+            <div class="bg-white/5 px-3 py-1 rounded-full border border-white/10">
+                <span class="text-yellow-400 font-bold">⭐ <span id="total-points">0</span></span>
+            </div>
+            <div class="bg-white/5 px-3 py-1 rounded-full border border-white/10">
+                <span class="text-blue-400 font-bold">🎯 N<span id="current-level-display">0</span></span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto mt-16">
+        
+        <nav class="flex overflow-x-auto border-b border-white/10 mb-8 no-scrollbar">
+            <button onclick="changeTab(0)" class="btn-nav active" id="nav-0">Teoría</button>
+            <button onclick="changeTab(1)" class="btn-nav locked" id="nav-1">🔵 N1</button>
+            <button onclick="changeTab(2)" class="btn-nav locked" id="nav-2">🟠 N2</button>
+            <button onclick="changeTab(3)" class="btn-nav locked" id="nav-3">🟡 N3</button>
+            <button onclick="changeTab(4)" class="btn-nav locked" id="nav-4">🔴 N4</button>
+        </nav>
+
+        <!-- Section: Theory -->
+        <section id="section-0" class="tab-content">
+            <div class="excel-card p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-4 text-[#2ecc71]">El arte de unir celdas 🏗️</h2>
+                <p class="text-white/80 mb-6">En Excel, no siempre una sola celda es suficiente para un título o encabezado. Usamos <b>Combinar celdas</b> para unir la selección en un solo espacio continuo y limpio.</p>
+                
+                <div class="overflow-x-auto mb-8">
+                    <table class="w-full text-left rounded-lg overflow-hidden border border-white/10">
+                        <thead class="bg-[#217346] text-white">
+                            <tr>
+                                <th class="p-3">Nombre ES</th>
+                                <th class="p-3">Nombre EN</th>
+                                <th class="p-3">¿Para qué?</th>
+                                <th class="p-3">¿Cuándo?</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white/5">
+                            <tr>
+                                <td class="p-3 font-bold text-lg">Combinar celdas</td>
+                                <td class="p-3 text-[#7ec8ff] font-bold">Merge Cells</td>
+                                <td class="p-3 text-sm italic">Une varias celdas en una de gran tamaño.</td>
+                                <td class="p-3 text-sm">Al crear un espacio para firmas o un título general sobre varias columnas.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 mb-6">
+                    <div class="excel-card p-6 border-l-4 border-[#217346] bg-white/5">
+                        <h3 class="text-xl font-bold mb-2">Combinar celdas / <span class="text-[#7ec8ff]">Merge Cells</span></h3>
+                        <div class="flex gap-2 mb-4">
+                            <span class="text-[10px] bg-white/10 px-2 py-1 rounded border border-white/5 uppercase">Pestaña Inicio / Home</span>
+                            <span class="text-[10px] bg-white/10 px-2 py-1 rounded border border-white/5 uppercase">Grupo Alineación / Alignment</span>
+                        </div>
+                        <p class="text-white/70 mb-4 text-sm leading-relaxed">
+                            Al hacer clic, las celdas seleccionadas se convierten en una sola. <b>Cuidado:</b> Solo se conserva el contenido de la celda superior izquierda; el resto de los datos se borrará al combinarlas.
+                        </p>
+                        <div class="bg-black/40 p-4 rounded-lg border border-white/10">
+                            <span class="text-[#2ecc71] font-bold text-xs uppercase block mb-2">Caso práctico escolar:</span>
+                            <p class="text-sm italic">En una "Planilla de Asistencia", el título "Mes de Octubre" necesita abarcar desde la columna B hasta la F para quedar centrado. Utilizas Combinar Celdas y luego lo centras.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-yellow-500/10 border border-yellow-500/20 p-4 rounded-lg text-sm mb-6 text-yellow-100">
+                    ⚠️ <b>Aviso:</b> En los desafíos evaluaremos tu conocimiento sobre <i>Combinar celdas</i> y otras herramientas ya vistas (<i>Pegado especial, Alineación, Ajustar texto</i>).
+                </div>
+
+                <div class="mt-10 flex justify-center">
+                    <button onclick="unlockLevel(1); changeTab(1)" class="bg-[#217346] hover:bg-[#1a5c38] px-10 py-4 rounded-full font-bold transition-all transform hover:scale-105 shadow-xl">
+                        ¡Iniciar Nivel 1! 🚀
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quiz Container -->
+        <section id="quiz-container" class="tab-content hidden">
+            <div class="excel-card p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <div id="quiz-progress-bar" class="flex gap-1"></div>
+                    <span class="text-white/40 text-sm">Pregunta <span id="q-index">1</span>/5</span>
+                </div>
+                
+                <div id="quiz-content" class="min-h-[250px]"></div>
+
+                <div id="quiz-controls" class="mt-8 flex justify-end hidden">
+                    <button id="next-btn" onclick="nextQuestion()" class="bg-[#4a9eff] px-8 py-2 rounded-lg font-bold hover:bg-[#3a8eef] transition-colors">
+                        Siguiente →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Writing Level -->
+        <section id="section-4" class="tab-content hidden">
+            <div class="excel-card p-6">
+                <h3 class="text-xl font-bold mb-6 flex items-center gap-2 text-red-400">
+                    <span>⌨️</span> N4: Escritura de Herramientas
+                </h3>
+                <div id="n4-list" class="space-y-6"></div>
+                <div class="mt-10 flex justify-center border-t border-white/10 pt-6">
+                    <button onclick="showCompletion()" class="bg-emerald-600 hover:bg-emerald-700 px-8 py-3 rounded-full font-bold transition-all shadow-lg">
+                        📊 Ver reporte final →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Final Report -->
+        <section id="section-report" class="tab-content hidden">
+            <div class="excel-card p-8 text-center">
+                <div id="report-emoji" class="text-6xl mb-4">🏆</div>
+                <h2 class="text-3xl font-bold mb-2" id="report-title">Reporte Final</h2>
+                <p id="report-msg" class="text-white/60 mb-8"></p>
+                
+                <div class="max-w-md mx-auto mb-10">
+                    <div class="flex justify-between text-sm mb-2">
+                        <span>Puntaje Total</span>
+                        <span class="font-bold text-yellow-400" id="final-pts">0 / 200</span>
+                    </div>
+                    <div class="w-full bg-white/10 h-4 rounded-full overflow-hidden">
+                        <div id="final-bar" class="bg-emerald-500 h-full transition-all duration-1000"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 text-sm">
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/10">
+                        <div class="text-muted mb-1 text-xs">N1: Teoría</div>
+                        <div class="text-xl font-bold" id="res-n1">0/40</div>
+                    </div>
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/10">
+                        <div class="text-muted mb-1 text-xs">N2: Ubicación</div>
+                        <div class="text-xl font-bold" id="res-n2">0/40</div>
+                    </div>
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/10">
+                        <div class="text-muted mb-1 text-xs">N3: Casos</div>
+                        <div class="text-xl font-bold" id="res-n3">0/40</div>
+                    </div>
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/10">
+                        <div class="text-muted mb-1 text-xs">N4: Escritura</div>
+                        <div class="text-xl font-bold" id="res-n4">0/80</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row gap-4 justify-center">
+                    <button onclick="location.reload()" class="bg-white/10 hover:bg-white/20 px-10 py-3 rounded-full font-bold transition-all">Reiniciar 🔄</button>
+                    <button onclick="window.volverAlMapa()" class="bg-[#217346] hover:bg-[#1a5c38] px-10 py-3 rounded-full font-bold transition-all">Volver al mapa 🗺️</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <canvas id="confetti" class="fixed inset-0 pointer-events-none z-[100]"></canvas>
+
+    <script>
+        const state = {
+            points: 0,
+            level: 0,
+            ptsN1: 0, ptsN2: 0, ptsN3: 0, ptsN4: 0,
+            unlocked: [true, false, false, false, false],
+            currentQ: 0
+        };
+        window.state = state;
+
+        const mainTool = { es: "Combinar celdas", en: "Merge Cells", tab: "Inicio", tabEN: "Home", group: "Alineación", groupEN: "Alignment" };
+
+        // Lists for Level 2
+        const tabsES = ["Archivo", "Inicio", "Insertar", "Disposición de página", "Fórmulas", "Datos"];
+        const tabsEN = ["File", "Home", "Insert", "Page Layout", "Formulas", "Data"];
+        const groupsES = ["Portapapeles", "Fuente", "Alineación", "Número", "Estilos", "Celdas"];
+        const groupsEN = ["Clipboard", "Font", "Alignment", "Number", "Styles", "Cells"];
+
+        // Level 1: Function of the Tool
+        const q1 = [
+            { lang: "es", q: "¿Qué ocurre al utilizar la herramienta <b>Combinar celdas / Merge Cells</b>?", options: ["Las celdas seleccionadas se unen formando una sola", "El fondo de la celda cambia a amarillo", "El tamaño de letra de toda la tabla cambia", "Se borran todas las columnas seleccionadas"], correct: 0 },
+            { lang: "en", q: "¿Cuál es la función principal de <b>Pegado especial / Paste Special</b>?", options: ["Copiar todo el formato y diseño", "Seleccionar qué pegar específicamente (ej. valores, formato)", "Crear una tabla nueva dinámica", "Eliminar los datos de la fila original"], correct: 1 },
+            { lang: "es", q: "¿Para qué utilizamos <b>Ajustar texto / Wrap Text</b>?", options: ["Ocultar la celda seleccionada", "Ver el texto en varias líneas sin cambiar el ancho de columna", "Aplicar un color diferente al texto", "Poner negrita automáticamente a títulos largos"], correct: 1 },
+            { lang: "en", q: "¿Qué permite hacer el grupo de opciones de <b>Alineación / Alignment</b>?", options: ["Ubicar el texto arriba, abajo, centro o a los lados", "Unir todas las celdas automáticamente", "Filtrar por números pares", "Añadir comentarios a la celda"], correct: 0 },
+            { lang: "es", q: "¿Qué resultado obtenemos al usar <b>Combinar y centrar / Merge & Center</b>?", options: ["Une las celdas y centra el contenido", "Inserta un gráfico en el medio", "Alinea todo a la izquierda", "Borra el formato de la tabla entera"], correct: 0 }
+        ];
+
+        // Level 2: Location
+        const q2 = [
+            { tool: "Combinar celdas", target: "Inicio", type: "tab", lang: "es", q: "¿En qué pestaña se encuentra la herramienta <b>Combinar celdas</b>?" },
+            { tool: "Paste Special", target: "Clipboard", type: "group", lang: "en", q: "¿En qué grupo de herramientas (group) se encuentra <b>Paste Special</b>?" },
+            { tool: "Alineación", target: "Alineación", type: "group", lang: "es", q: "¿En qué grupo se encuentran las herramientas de <b>Alineación</b>?" },
+            { tool: "Wrap Text", target: "Home", type: "tab", lang: "en", q: "¿A qué pestaña (tab) debes ir para usar <b>Wrap Text</b>?" },
+            { tool: "Combinar y centrar", target: "Inicio", type: "tab", lang: "es", q: "¿En qué pestaña encuentras el botón de <b>Combinar y centrar</b>?" }
+        ];
+
+        // Level 3: Situations
+        const q3 = [
+            { q: "Necesitas dejar un gran rectángulo vacío para la firma del profesor. Seleccionas 4 celdas. ¿Qué herramienta utilizas para unirlas?", options: ["Combinar celdas", "Ajustar texto", "Pegado especial"], correct: 0, tool: "Combinar celdas" },
+            { q: "Cendiste una fórmula, pero solo quieres copiar los resultados numéricos a otra hoja sin que la fórmula se rompa. ¿Qué eliges?", options: ["Alineación", "Combinar celdas", "Pegado especial"], correct: 2, tool: "Pegado especial" },
+            { q: "Un comentario de conducta es muy largo y quieres que se vea como un párrafo dentro de su propia celda. ¿Qué usas?", options: ["Combinar celdas", "Ajustar texto", "Alineación"], correct: 1, tool: "Ajustar texto" },
+            { q: "Tienes una fila muy alta y los títulos quedaron pegados a la línea de abajo. Quieres centrarlos verticalmente.", options: ["Alineación", "Combinar celdas", "Ajustar texto"], correct: 0, tool: "Alineación" },
+            { q: "El título 'Planilla de Notas' debe aparecer grande y perfectamente en el centro de todas las columnas. ¿Qué seleccionas?", options: ["Combinar y centrar", "Pegado especial", "Ajustar texto"], correct: 0, tool: "Combinar y centrar" }
+        ];
+
+        // Level 4: Writing
+        const q4 = [
+            { lang: "es", q: "Escribe el nombre de la herramienta para unir celdas:", target: "combinar celdas", alts: ["merge cells"] },
+            { lang: "en", q: "Escribe el nombre en inglés de 'Pegado especial':", target: "paste special", alts: ["pegado especial"] },
+            { lang: "es", q: "Escribe el nombre de la herramienta para que el texto baje a la siguiente línea:", target: "ajustar texto", alts: ["wrap text"] },
+            { lang: "en", q: "Escribe el nombre en inglés del grupo de 'Alineación':", target: "alignment", alts: ["alineacion"] },
+            { lang: "es", q: "Escribe la herramienta que une celdas y ubica el texto en el medio:", target: "combinar y centrar", alts: ["merge & center", "merge and center"] }
+        ];
+
+        function changeTab(lv) {
+            if (!state.unlocked[lv]) return;
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('active'));
+            state.level = lv;
+            document.getElementById('current-level-display').innerText = lv;
+            document.getElementById(`nav-${lv}`).classList.add('active');
+
+            if (lv === 0) document.getElementById('section-0').classList.remove('hidden');
+            else if (lv < 4) {
+                document.getElementById('quiz-container').classList.remove('hidden');
+                state.currentQ = 0;
+                renderQuestion();
+            } else if (lv === 4) {
+                document.getElementById('section-4').classList.remove('hidden');
+                renderN4();
+            }
+        }
+
+        function unlockLevel(lv) {
+            state.unlocked[lv] = true;
+            document.getElementById(`nav-${lv}`).classList.remove('locked');
+        }
+
+        function renderQuestion() {
+            const container = document.getElementById('quiz-content');
+            const controls = document.getElementById('quiz-controls');
+            const progress = document.getElementById('quiz-progress-bar');
+            
+            controls.classList.add('hidden');
+            progress.innerHTML = '';
+            for(let i=0; i<5; i++) {
+                const color = i < state.currentQ ? 'bg-green-500' : 'bg-white/10';
+                progress.innerHTML += `<div class="w-8 h-2 rounded-full ${color}"></div>`;
+            }
+
+            document.getElementById('q-index').innerText = state.currentQ + 1;
+
+            let html = '';
+            if (state.level === 1) {
+                const q = q1[state.currentQ];
+                html = `
+                    <div class="mb-6"><h3 class="text-xl">${q.q}</h3></div>
+                    <div class="space-y-2">${q.options.map((opt, i) => `<button onclick="checkN1(${i})" class="option-btn" id="opt-${i}"><span class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center mr-4 text-xs font-bold">${String.fromCharCode(65+i)}</span>${opt}</button>`).join('')}</div>`;
+            } 
+            else if (state.level === 2) {
+                const q = q2[state.currentQ];
+                const choices = q.type === 'tab' ? (q.lang === 'es' ? tabsES : tabsEN) : (q.lang === 'es' ? groupsES : groupsEN);
+                const badge = q.lang === 'es' ? '<span class="badge-es">🇪🇸 ES</span>' : '<span class="badge-en">🇺🇸 EN</span>';
+                html = `
+                    <div class="mb-6">
+                        <div class="flex items-center gap-2 mb-2">${badge} <span class="text-white/40 text-xs">UBICACIÓN</span></div>
+                        <h3 class="text-xl">${q.q}</h3>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">${choices.map((opt, i) => `<button onclick="checkN2('${opt}')" class="option-btn" id="opt-n2-${i}">${opt}</button>`).join('')}</div>`;
+            }
+            else if (state.level === 3) {
+                const q = q3[state.currentQ];
+                html = `
+                    <div class="mb-6">
+                        <div class="flex items-center gap-2 mb-2"><span class="badge-es">🇪🇸 ES</span> <span class="text-white/40 text-xs">SITUACIÓN</span></div>
+                        <h3 class="text-xl">${q.q}</h3>
+                    </div>
+                    <div class="space-y-2">${q.options.map((opt, i) => `<button onclick="checkN3(${i})" class="option-btn" id="opt-${i}">${opt}</button>`).join('')}</div>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function checkN1(idx) {
+            const q = q1[state.currentQ];
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+            if (idx === q.correct) {
+                document.getElementById(`opt-${idx}`).classList.add('correct');
+                addPoints(8, 'ptsN1');
+                createFloat(document.getElementById(`opt-${idx}`), "+8");
+            } else {
+                document.getElementById(`opt-${idx}`).classList.add('wrong');
+            }
+            document.getElementById('quiz-controls').classList.remove('hidden');
+        }
+
+        function checkN2(val) {
+            const q = q2[state.currentQ];
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => {
+                b.disabled = true;
+                if(b.innerText === val) {
+                    if(val === q.target) {
+                        b.classList.add('correct');
+                        addPoints(8, 'ptsN2');
+                        createFloat(b, "+8");
+                    } else {
+                        b.classList.add('wrong');
+                    }
+                }
+            });
+            document.getElementById('quiz-controls').classList.remove('hidden');
+        }
+
+        function checkN3(idx) {
+            const q = q3[state.currentQ];
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+            if (idx === q.correct) {
+                document.getElementById(`opt-${idx}`).classList.add('correct');
+                addPoints(8, 'ptsN3');
+                createFloat(document.getElementById(`opt-${idx}`), "+8");
+            } else {
+                document.getElementById(`opt-${idx}`).classList.add('wrong');
+            }
+            document.getElementById('quiz-controls').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            if (state.currentQ < 4) {
+                state.currentQ++;
+                renderQuestion();
+            } else {
+                confettiEffect();
+                const nextLv = state.level + 1;
+                unlockLevel(nextLv);
+                changeTab(nextLv);
+            }
+        }
+
+        function renderN4() {
+            const container = document.getElementById('n4-list');
+            container.innerHTML = q4.map((q, i) => `
+                <div class="excel-card p-5 bg-white/5 border border-white/10">
+                    <div class="flex justify-between mb-3">
+                        <span class="${q.lang === 'es' ? 'badge-es' : 'badge-en'}">${q.lang === 'es' ? '🇪🇸 Escribe en Español' : '🇺🇸 Escribe en Inglés'}</span>
+                    </div>
+                    <p class="mb-4 text-sm">${q.q}</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="n4-in-${i}" class="formula-input" placeholder="Tu respuesta..." onkeydown="if(event.key==='Enter') checkN4(${i})">
+                        <button onclick="checkN4(${i})" id="n4-btn-${i}" class="bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20 transition-all text-xs font-bold uppercase tracking-wider">Validar</button>
+                    </div>
+                    <div id="n4-msg-${i}" class="mt-2 text-xs font-bold"></div>
+                </div>
+            `).join('');
+        }
+
+        function checkN4(idx) {
+            const input = document.getElementById(`n4-in-${idx}`);
+            const msg = document.getElementById(`n4-msg-${idx}`);
+            const btn = document.getElementById(`n4-btn-${idx}`);
+            const q = q4[idx];
+            const val = normalize(input.value);
+            
+            if (val === normalize(q.target) || q.alts.includes(val)) {
+                input.disabled = true;
+                btn.disabled = true;
+                msg.innerHTML = `<span class="text-green-500">✓ Correcto</span>`;
+                addPoints(16, 'ptsN4');
+                createFloat(input, "+16");
+                confettiEffect();
+            } else {
+                msg.innerHTML = `<span class="text-red-500">Incorrecto. Reintenta.</span>`;
+                input.classList.add('border-red-500');
+                setTimeout(() => input.classList.remove('border-red-500'), 1000);
+            }
+        }
+
+        function normalize(s) { return s.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, ""); }
+        
+        function addPoints(pts, key) {
+            state.points += pts;
+            state[key] += pts;
+            document.getElementById('total-points').innerText = state.points;
+        }
+
+        function createFloat(el, txt) {
+            const rect = el.getBoundingClientRect();
+            const f = document.createElement('div');
+            f.className = 'floating-pts text-yellow-400';
+            f.style.left = `${rect.left + rect.width/2}px`;
+            f.style.top = `${rect.top}px`;
+            f.innerText = txt + " ⭐";
+            document.body.appendChild(f);
+            setTimeout(() => f.remove(), 1000);
+        }
+
+        function showCompletion() {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById('section-report').classList.remove('hidden');
+            document.getElementById('final-pts').innerText = `${state.points} / 200`;
+            const pct = (state.points / 200) * 100;
+            document.getElementById('final-bar').style.width = `${pct}%`;
+            
+            document.getElementById('res-n1').innerText = `${state.ptsN1}/40`;
+            document.getElementById('res-n2').innerText = `${state.ptsN2}/40`;
+            document.getElementById('res-n3').innerText = `${state.ptsN3}/40`;
+            document.getElementById('res-n4').innerText = `${state.ptsN4}/80`;
+
+            const m = document.getElementById('report-msg');
+            if (state.points >= 180) { m.innerText = "¡Excelente! Has dominado la herramienta Combinar Celdas y los formatos de Excel."; confettiEffect(); }
+            else if (state.points >= 140) { m.innerText = "¡Muy bien! Estás cerca de la perfección técnica."; }
+            else if (state.points >= 100) { m.innerText = "Aprobado. Repasa la teoría para mejorar tu conocimiento."; }
+            else { m.innerText = "Repasa la teoría y las ubicaciones para mejorar tu puntaje."; }
+        }
+
+        function confettiEffect() {
+            const canvas = document.getElementById('confetti');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            let p = [];
+            for(let i=0; i<40; i++) p.push({x:Math.random()*canvas.width, y:canvas.height+10, s:Math.random()*8+4, c:['#217346','#2ecc71','#4a9eff','#f1c40f'][Math.floor(Math.random()*4)], vy:-Math.random()*10-5, vx:Math.random()*4-2});
+            function draw() {
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                p.forEach((item, i) => {
+                    item.y += item.vy; item.x += item.vx; item.vy += 0.2;
+                    ctx.fillStyle = item.c; ctx.fillRect(item.x, item.y, item.s, item.s);
+                    if(item.y > canvas.height + 20) p.splice(i,1);
+                });
+                if(p.length > 0) requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        window.volverAlMapa = window.volverAlMapa || (() => alert("Volviendo al mapa..."));
+    </script>
+</body>
+</html>

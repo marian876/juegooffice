@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - Funciones Anidadas (SI + Cálculos)</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255, 255, 255, 0.06);
+            --border: rgba(255, 255, 255, 0.12);
+            --green: #2ecc71;
+            --excel-green: #217346;
+            --blue: #4a9eff;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: rgba(15, 17, 23, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-logo { font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .header-stats { display: flex; gap: 15px; }
+        .stat-pill {
+            background: var(--card);
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px;
+            background: #161a23;
+        }
+
+        .tab-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn.active { color: white; border-color: var(--blue); background: rgba(74, 158, 255, 0.1); }
+        .tab-btn.locked { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); }
+        
+        .container { max-width: 900px; margin: 20px auto; padding: 0 20px 100px 20px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+        }
+
+        .syntax-box {
+            background: rgba(33, 115, 70, 0.15);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Consolas', monospace;
+            color: #7fffc4;
+            border-left: 4px solid var(--excel-green);
+            margin: 10px 0;
+            overflow-x: auto;
+            line-height: 1.5;
+        }
+
+        .formula-display {
+            background: #1a1f2e;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: 'Consolas', monospace;
+            margin: 10px 0;
+            display: block;
+            width: 100%;
+        }
+
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            background: #1a1f2e;
+            border-radius: 8px;
+            overflow: hidden;
+            font-size: 0.85rem;
+        }
+
+        .excel-table th { background: #2d3343; color: var(--muted); text-align: left; padding: 10px; border: 1px solid var(--border); }
+        .excel-table td { padding: 8px 10px; border: 1px solid var(--border); }
+        .row-num { background: #2d3343; color: var(--muted); text-align: center; width: 30px; font-weight: bold; }
+
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+        .option-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
+        .option-btn.correct { background: rgba(46, 204, 113, 0.2) !important; border-color: var(--green) !important; }
+        .option-btn.wrong { background: rgba(231, 76, 60, 0.2) !important; border-color: var(--red) !important; }
+        .option-btn.disabled { pointer-events: none; opacity: 0.7; }
+
+        .feedback-msg { margin-top: 15px; padding: 12px; border-radius: 6px; font-weight: 600; display: none; }
+        .feedback-msg.show { display: block; }
+        .msg-correct { color: var(--green); background: rgba(46,204,113,0.1); }
+        .msg-wrong { color: var(--red); background: rgba(231,76,60,0.1); }
+
+        .btn-next, .btn-action {
+            background: var(--excel-green);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 15px;
+            display: block;
+            width: 100%;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .formula-input {
+            width: 100%;
+            background: #1a1f2e;
+            border: 1px solid var(--border);
+            color: #7fffc4;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: 'Consolas', monospace;
+            font-size: 1rem;
+            margin: 10px 0;
+        }
+
+        .score-badge {
+            background: rgba(241, 196, 15, 0.15);
+            color: var(--yellow);
+            font-size: 2.5rem;
+            font-weight: 800;
+            padding: 20px;
+            border-radius: 50%;
+            width: 120px;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px auto;
+            border: 4px solid var(--yellow);
+        }
+
+        .points-float {
+            position: fixed;
+            color: var(--yellow);
+            font-weight: bold;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: floatUp 1s forwards;
+            z-index: 1000;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-50px); }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            top: -10px;
+            z-index: 999;
+            animation: confettiFall 3s linear forwards;
+        }
+
+        @keyframes confettiFall {
+            to { transform: translateY(100vh) rotate(720deg); }
+        }
+
+        .hidden { display: none; }
+        .badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; margin-right: 8px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-logo">📗 SI + Cálculos <span style="font-weight: normal; color: var(--muted); font-size: 0.8rem;">| Excel Quest</span></div>
+    <div id="alumno-name" style="font-weight: 600; color: var(--blue);">Cargando...</div>
+    <div class="header-stats">
+        <div class="stat-pill">⭐ <span id="header-points">0</span></div>
+        <div class="stat-pill">🎯 Nivel <span id="header-level">1</span></div>
+    </div>
+</header>
+
+<nav>
+    <button class="tab-btn active" onclick="showTab('teoria')" data-tab="teoria">Teoría</button>
+    <button class="tab-btn locked" id="tab-n1" onclick="showTab('n1')" data-tab="n1">🔵 Nivel 1</button>
+    <button class="tab-btn locked" id="tab-n2" onclick="showTab('n2')" data-tab="n2">🟡 Nivel 2</button>
+    <button class="tab-btn locked" id="tab-n3" onclick="showTab('n3')" data-tab="n3">🔴 Nivel 3</button>
+</nav>
+
+<div class="container">
+    <!-- TEORÍA -->
+    <div id="teoria" class="tab-content active">
+        <div class="card">
+            <div class="card-title">🤔 ¿Y si Excel decidiera por nosotros?</div>
+            <p>Imagina que eres el capitán de un equipo de eSports. Tienes que decidir si tu equipo pasa a la siguiente ronda, pero solo si el <strong>promedio de sus últimos 3 puntajes</strong> es mayor a 80.</p>
+            <p>En lugar de calcular el promedio en una celda y usar el SI en otra, ¡puedes hacerlo todo junto! Esto se llama <strong>anidamiento</strong>: poner una función dentro de otra.</p>
+        </div>
+
+        <div class="card">
+            <div class="card-title">🏗️ Estructura del "Super Combo"</div>
+            <p>En la prueba lógica del SI, en lugar de comparar una celda simple (como B2 > 10), colocamos una función completa:</p>
+            <div class="syntax-box">
+                =SI(<span style="color:var(--blue)">PROMEDIO(B2:B10)</span> >= 7 ; "Aprobados" ; "Recuperatorio")
+            </div>
+            <p>Excel primero resuelve lo que está en azul (el promedio) y luego el SI decide qué texto mostrar.</p>
+        </div>
+
+        <div class="card" id="theory-table">
+            <div class="card-title">📊 Tabla de Datos de Referencia</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">💡 Ejemplos Progresivos</div>
+            <p><strong>Ejemplo 1:</strong> ¿El total de kills es legendario?<br>
+            <code>=SI(SUMA(D1:D6) > 50 ; "Team Pro" ; "Falta práctica")</code></p>
+            
+            <p><strong>Ejemplo 2:</strong> ¿Mateo aprobó el promedio de sus partidas?<br>
+            <code>=SI(PROMEDIO(B2:C2) >= 60 ; "Sube nivel" ; "Baja nivel")</code></p>
+
+            <p><strong>Ejemplo 3:</strong> ¿Faltan cargar estados en la columna E?<br>
+            <code>=SI(CONTAR.BLANCO(E1:E6) > 0 ; "Incompleto" ; "Listo")</code></p>
+        </div>
+
+        <button class="btn-action" onclick="unlockLevel(1)">¡Entendido! Ir al Nivel 1 →</button>
+    </div>
+
+    <!-- NIVEL 1 -->
+    <div id="n1" class="tab-content">
+        <div class="card">
+            <div class="card-title">📋 Datos de consulta</div>
+            <div id="table-ref-n1"></div>
+        </div>
+        <div id="q1-container"></div>
+    </div>
+
+    <!-- NIVEL 2 -->
+    <div id="n2" class="tab-content">
+        <div class="card">
+            <div class="card-title">📋 Datos de consulta</div>
+            <div id="table-ref-n2"></div>
+        </div>
+        <div id="q2-container"></div>
+    </div>
+
+    <!-- NIVEL 3 -->
+    <div id="n3" class="tab-content">
+        <div class="card">
+            <div class="card-title">📋 Datos de consulta</div>
+            <div id="table-ref-n3"></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="badge" style="background:var(--red)">Nivel 3</span> El Maestro de las Fórmulas</div>
+            <p>Escribí la fórmula exacta para resolver cada caso.</p>
+        </div>
+        <div id="q3-container"></div>
+        <button class="btn-action" onclick="showCompletion()" style="background:var(--blue)">📊 Finalizar y ver reporte</button>
+    </div>
+
+    <!-- REPORTE -->
+    <div id="reporte" class="tab-content">
+        <div class="card" style="text-align: center;">
+            <div id="report-icon" style="font-size: 3rem;">🏆</div>
+            <h2 id="report-msg-title">¡Resultados Finales!</h2>
+            <div class="score-badge" id="final-points">0</div>
+            <p id="final-name" style="font-size: 1.2rem; margin-top: -10px; color: var(--blue); font-weight: bold;"></p>
+            
+            <div style="margin: 20px 0; text-align: left; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>Nivel 1 (🔵 Interpretación):</span>
+                    <span id="score-n1">0/50</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>Nivel 2 (🟡 Construcción):</span>
+                    <span id="score-n2">0/50</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Nivel 3 (🔴 Escritura):</span>
+                    <span id="score-n3">0/100</span>
+                </div>
+            </div>
+
+            <div id="result-status" style="padding: 15px; border-radius: 8px; font-weight: bold; margin-bottom: 20px;"></div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <button class="btn-action" style="margin:0; background: var(--card); border: 1px solid var(--border);" onclick="location.reload()">🔄 Reiniciar</button>
+                <button class="btn-action" style="margin:0;" onclick="if(window.volverAlMapa) window.volverAlMapa()">🗺️ Volver al mapa</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let state = {
+        name: '',
+        points: 0,
+        level: 1,
+        ptsN1: 0,
+        ptsN2: 0,
+        ptsN3: 0,
+        currentQ1: 0,
+        currentQ2: 0
+    };
+    window.state = state;
+
+    const tableHTML = `
+        <table class="excel-table">
+            <thead>
+                <tr>
+                    <th class="row-num"></th>
+                    <th>A (Jugador)</th>
+                    <th>B (Partida 1)</th>
+                    <th>C (Partida 2)</th>
+                    <th>D (Kills)</th>
+                    <th>E (Estado)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td class="row-num">1</td><td>Valentina</td><td>90</td><td>85</td><td>12</td><td>Activo</td></tr>
+                <tr><td class="row-num">2</td><td>Mateo</td><td>40</td><td>50</td><td>3</td><td></td></tr>
+                <tr><td class="row-num">3</td><td>Sofía</td><td>75</td><td>95</td><td>15</td><td>Activo</td></tr>
+                <tr><td class="row-num">4</td><td>Lucas</td><td>30</td><td>20</td><td>2</td><td></td></tr>
+                <tr><td class="row-num">5</td><td>Isabella</td><td>80</td><td>80</td><td>10</td><td>Activo</td></tr>
+                <tr><td class="row-num">6</td><td>Benjamín</td><td>100</td><td>10</td><td>25</td><td>Activo</td></tr>
+            </tbody>
+        </table>
+    `;
+
+    const q1 = [
+        { f: "=SI(SUMA(D1:D2) > 10 ; \"Pro\" ; \"No\")", options: ["Pro", "No", "15", "Error"], correct: 0 },
+        { f: "=SI(PROMEDIO(B4:C4) > 50 ; \"Bien\" ; \"Mal\")", options: ["Bien", "Mal", "25", "50"], correct: 1 },
+        { f: "=SI(MIN(B1:B6) < 40 ; \"Bajo\" ; \"OK\")", options: ["Bajo", "OK", "30", "B1"], correct: 0 },
+        { f: "=SI(CONTAR.BLANCO(E1:E6) = 0 ; \"Lleno\" ; \"Faltan\")", options: ["Lleno", "Faltan", "2", "6"], correct: 1 },
+        { f: "=SI(MAX(D1:D6) = 25 ; \"Record\" ; \"Sigue\")", options: ["Record", "Sigue", "25", "Error"], correct: 0 }
+    ];
+
+    const q2 = [
+        { p: "Si el promedio de las partidas de Sofía (B3 y C3) es mayor a 80, mostrar 'Top'.", options: ["=SI(PROMEDIO(B3;C3)>80;\"Top\";\"\")", "=SI(SUMA(B3:C3)>80;\"Top\")", "=PROMEDIO(B3;C3)>80"], correct: 0 },
+        { p: "Mostrar 'Alerta' si hay algún casillero vacío en la columna Estado (E1:E6).", options: ["=SI(CONTAR(E1:E6)>0;\"Alerta\")", "=SI(CONTAR.BLANCO(E1:E6)>0;\"Alerta\";\"OK\")", "=SI(E1:E6=\"\";\"Alerta\")"], correct: 1 },
+        { p: "Si el jugador con menos Kills (MIN) de la columna D tiene menos de 5, poner 'Entrenar'.", options: ["=SI(MIN(D1:D6)<5;\"Entrenar\")", "=MIN(D1:D6)<5;\"Entrenar\"", "=SI(MIN(D1:D6)<5;\"Entrenar\";\"OK\")"], correct: 2 },
+        { p: "Si Valentina sumó más de 170 puntos en sus dos partidas (B1 y C1), poner 'MVP'.", options: ["=SI(B1+C1>170;\"MVP\")", "=SI(SUMA(B1:C1)>170;\"MVP\";\"-\")", "=SUMA(B1:C1)>170"], correct: 1 },
+        { p: "Si la cantidad de jugadores activos (CONTARA en E1:E6) es 6, poner 'Torneo Lleno'.", options: ["=SI(CONTARA(E1:E6)=6;\"Torneo Lleno\")", "=SI(CONTAR(E1:E6)=6;\"Torneo Lleno\")", "=CONTARA(E1:E6)=6"], correct: 0 }
+    ];
+
+    const q3 = [
+        { p: "Calculá el PROMEDIO de las partidas de Lucas (B4 y C4). Si es mayor a 50, poné 'Sube', si no 'Baja'.", answer: "=si(promedio(b4:c4)>50;\"sube\";\"baja\")", alts: ["=si(promedio(b4;c4)>50;\"sube\";\"baja\")"] },
+        { p: "Si la SUMA de todas las Kills (D1:D6) es mayor a 60, mostrá 'Masacre', si no 'Tranquilo'.", answer: "=si(suma(d1:d6)>60;\"masacre\";\"tranquilo\")" },
+        { p: "Si el valor MÍNIMO de la Partida 1 (B1:B6) es menor a 40, poné 'Revisar', si no 'Todo OK'.", answer: "=si(min(b1:b6)<40;\"revisar\";\"todook\")", alts: ["=si(min(b1:b6)<40;\"revisar\";\"ok\")"] },
+        { p: "Si la cantidad de celdas con texto en Estado (CONTARA de E1:E6) es menor a 6, poné 'Incompleto', si no 'Completo'.", answer: "=si(contara(e1:e6)<6;\"incompleto\";\"completo\")" },
+        { p: "¡DESAFÍO! Si el valor MÁXIMO de kills (D1:D6) es igual a 25, poné 'Ganador', si no 'No'.", answer: "=si(max(d1:d6)=25;\"ganador\";\"no\")" }
+    ];
+
+    function startApp() {
+        state.name = window.EQ_ALUMNO_NOMBRE || "Alumno";
+        document.getElementById('alumno-name').innerText = state.name;
+        
+        document.getElementById('theory-table').innerHTML += tableHTML;
+        document.getElementById('table-ref-n1').innerHTML = tableHTML;
+        document.getElementById('table-ref-n2').innerHTML = tableHTML;
+        document.getElementById('table-ref-n3').innerHTML = tableHTML;
+
+        buildQ1();
+        buildQ2();
+        buildQ3();
+    }
+
+    function showTab(id) {
+        const btn = document.querySelector(`.tab-btn[data-tab="${id}"]`);
+        
+        // Fix: Verificar si el botón existe antes de chequear si está bloqueado
+        if (btn && btn.classList.contains('locked')) return;
+
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+        const targetContent = document.getElementById(id);
+        if (targetContent) {
+            targetContent.classList.add('active');
+        }
+        
+        // Fix: Solo añadir la clase active si el botón existe (la pestaña reporte no tiene botón en el nav)
+        if (btn) {
+            btn.classList.add('active');
+        }
+        
+        window.scrollTo(0,0);
+    }
+
+    function buildQ1() {
+        const container = document.getElementById('q1-container');
+        const q = q1[state.currentQ1];
+        container.innerHTML = `
+            <div class="card">
+                <div class="card-title"><span class="badge" style="background:var(--blue)">Nivel 1</span> Pregunta ${state.currentQ1+1}/5</div>
+                <p>¿Qué resultado mostrará Excel con esta fórmula?</p>
+                <div class="formula-display"><code>${q.f}</code></div>
+                <div class="options-grid">
+                    ${q.options.map((opt, i) => `<button class="option-btn" onclick="checkQ1(${i}, this)">${opt}</button>`).join('')}
+                </div>
+                <div id="q1-feedback" class="feedback-msg"></div>
+                <button id="q1-next" class="btn-next hidden" onclick="nextQ1()">Siguiente →</button>
+            </div>
+        `;
+    }
+
+    function checkQ1(idx, el) {
+        const q = q1[state.currentQ1];
+        const feedback = document.getElementById('q1-feedback');
+        document.querySelectorAll('#q1-container .option-btn').forEach(b => b.classList.add('disabled'));
+        
+        if (idx === q.correct) {
+            el.classList.add('correct');
+            feedback.innerHTML = "✅ ¡Correcto! Sabés interpretar el anidamiento.";
+            feedback.className = "feedback-msg show msg-correct";
+            addPoints(10, el);
+            state.ptsN1 += 10;
+        } else {
+            el.classList.add('wrong');
+            feedback.innerHTML = "❌ Incorrecto. Analizá bien los datos de la tabla.";
+            feedback.className = "feedback-msg show msg-wrong";
+        }
+        document.getElementById('q1-next').classList.remove('hidden');
+    }
+
+    function nextQ1() {
+        state.currentQ1++;
+        if (state.currentQ1 < q1.length) buildQ1();
+        else completeLevel(1);
+    }
+
+    function buildQ2() {
+        const container = document.getElementById('q2-container');
+        const q = q2[state.currentQ2];
+        container.innerHTML = `
+            <div class="card">
+                <div class="card-title"><span class="badge" style="background:var(--yellow); color:black">Nivel 2</span> Pregunta ${state.currentQ2+1}/5</div>
+                <p>${q.p}</p>
+                <div class="options-grid" style="grid-template-columns:1fr;">
+                    ${q.options.map((opt, i) => `<button class="option-btn" onclick="checkQ2(${i}, this)"><code>${opt}</code></button>`).join('')}
+                </div>
+                <div id="q2-feedback" class="feedback-msg"></div>
+                <button id="q2-next" class="btn-next hidden" onclick="nextQ2()">Siguiente →</button>
+            </div>
+        `;
+    }
+
+    function checkQ2(idx, el) {
+        const q = q2[state.currentQ2];
+        const feedback = document.getElementById('q2-feedback');
+        document.querySelectorAll('#q2-container .option-btn').forEach(b => b.classList.add('disabled'));
+
+        if (idx === q.correct) {
+            el.classList.add('correct');
+            feedback.innerHTML = "🟡 ¡Exacto! Esa es la estructura perfecta.";
+            feedback.className = "feedback-msg show msg-correct";
+            addPoints(10, el);
+            state.ptsN2 += 10;
+        } else {
+            el.classList.add('wrong');
+            feedback.innerHTML = "❌ No es correcto. Recordá cómo se separan los argumentos.";
+            feedback.className = "feedback-msg show msg-wrong";
+        }
+        document.getElementById('q2-next').classList.remove('hidden');
+    }
+
+    function nextQ2() {
+        state.currentQ2++;
+        if (state.currentQ2 < q2.length) buildQ2();
+        else completeLevel(2);
+    }
+
+    function buildQ3() {
+        const container = document.getElementById('q3-container');
+        container.innerHTML = q3.map((q, i) => `
+            <div class="card">
+                <p><strong>${i+1}.</strong> ${q.p}</p>
+                <input type="text" class="formula-input" id="in-n3-${i}" placeholder="Escribí la fórmula aquí..." spellcheck="false">
+                <div id="feed-n3-${i}" class="feedback-msg"></div>
+                <button class="btn-action" id="btn-n3-${i}" onclick="verifyQ3(${i})">Verificar</button>
+            </div>
+        `).join('');
+    }
+
+    function verifyQ3(idx) {
+        const input = document.getElementById(`in-n3-${idx}`);
+        const feedback = document.getElementById(`feed-n3-${idx}`);
+        const btn = document.getElementById(`btn-n3-${idx}`);
+        const val = input.value.toLowerCase().trim().replace(/\s/g, '').replace(/[“”]/g, '"');
+        const q = q3[idx];
+        const correctVal = q.answer.toLowerCase().replace(/\s/g, '');
+        const alts = q.alts || [];
+
+        if (val === "") {
+            feedback.innerHTML = "⚠️ Escribí algo antes de verificar.";
+            feedback.className = "feedback-msg show";
+            feedback.style.color = "var(--yellow)";
+            return;
+        }
+
+        const isCorrect = val === correctVal || alts.some(a => val === a.toLowerCase().replace(/\s/g, ''));
+
+        if (isCorrect) {
+            feedback.innerHTML = "🔴 ¡Impresionante! Fórmula perfecta.";
+            feedback.className = "feedback-msg show msg-correct";
+            input.disabled = true;
+            btn.disabled = true;
+            btn.style.opacity = "0.5";
+            addPoints(20, input);
+            state.ptsN3 += 20;
+            confetti();
+        } else {
+            feedback.innerHTML = "❌ Hay un error. Revisá los paréntesis o el punto y coma.";
+            feedback.className = "feedback-msg show msg-wrong";
+        }
+    }
+
+    function unlockLevel(n) {
+        const btn = document.getElementById(`tab-n${n}`);
+        if (btn) btn.classList.remove('locked');
+        state.level = n;
+        document.getElementById('header-level').innerText = n;
+        showTab(`n${n}`);
+        confetti();
+    }
+
+    function completeLevel(n) {
+        confetti();
+        if (n < 3) unlockLevel(n + 1);
+    }
+
+    function addPoints(n, el) {
+        state.points += n;
+        document.getElementById('header-points').innerText = state.points;
+        const rect = el.getBoundingClientRect();
+        const float = document.createElement('div');
+        float.className = 'points-float';
+        float.innerText = `+${n} ⭐`;
+        float.style.left = rect.left + 'px';
+        float.style.top = rect.top + 'px';
+        document.body.appendChild(float);
+        setTimeout(() => float.remove(), 1000);
+    }
+
+    function confetti() {
+        for (let i = 0; i < 50; i++) {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random() * 100 + 'vw';
+            c.style.backgroundColor = ['#2ecc71', '#4a9eff', '#f1c40f', '#e74c3c'][Math.floor(Math.random()*4)];
+            c.style.transform = `rotate(${Math.random() * 360}deg)`;
+            document.body.appendChild(c);
+            setTimeout(() => c.remove(), 3000);
+        }
+    }
+
+    function showCompletion() {
+        // Fix: showTab ahora es robusto contra elementos null
+        showTab('reporte');
+        document.getElementById('final-points').innerText = state.points;
+        document.getElementById('final-name').innerText = state.name;
+        document.getElementById('score-n1').innerText = `${state.ptsN1}/50`;
+        document.getElementById('score-n2').innerText = `${state.ptsN2}/50`;
+        document.getElementById('score-n3').innerText = `${state.ptsN3}/100`;
+
+        const status = document.getElementById('result-status');
+        if (state.points >= 180) {
+            status.innerHTML = "✅ ¡Lección completada! Sos un experto en funciones anidadas.";
+            status.style.background = "rgba(46, 204, 113, 0.2)";
+            status.style.color = "var(--green)";
+            confetti();
+        } else {
+            status.innerHTML = "❌ Necesitás el 90% (180 pts) para completar esta lección. ¡Volvé a intentarlo!";
+            status.style.background = "rgba(231, 76, 60, 0.2)";
+            status.style.color = "var(--red)";
+            document.getElementById('report-icon').innerText = "📚";
+        }
+    }
+
+    window.onload = startApp;
+</script>
+
+</body>
+</html>

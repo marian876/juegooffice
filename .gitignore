@@ -1,0 +1,14 @@
+# Credenciales: nunca al repositorio
+.env
+
+# Archivos del sistema
+.DS_Store
+*.log
+
+# Fondos que suben los alumnos y docentes desde el sitio (datos, no código)
+assets/img/backgrounds/*
+!assets/img/backgrounds/.gitkeep
+
+# Informe de revisión de seguridad: describe problemas aún abiertos.
+# No publicarlo en un repositorio público.
+REVISION_CODIGO.md

@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - Vínculos</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255,255,255,0.06);
+            --border: rgba(255,255,255,0.12);
+            --excel-green: #217346;
+            --blue: #4a9eff;
+            --green: #2ecc71;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+            --en-color: #7ec8ff;
+            --hover-bg: rgba(255,255,255,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER & NAV */
+        header {
+            position: sticky;
+            top: 0;
+            background: rgba(15, 17, 23, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .stats-bar span {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+            padding: 0.5rem;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-tab {
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--muted);
+        }
+
+        .nav-tab.active {
+            background: var(--card);
+            border-color: var(--border);
+            color: var(--text);
+            box-shadow: 0 0 10px rgba(255,255,255,0.05);
+        }
+
+        .nav-tab.locked {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* CONTAINERS & CARDS */
+        .container {
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            flex-grow: 1;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            backdrop-filter: blur(5px);
+        }
+
+        /* THEORY STYLES */
+        .hook-box {
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(45deg, rgba(33,115,70,0.2), transparent);
+            border: 1px solid var(--excel-green);
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .hook-box h2 {
+            color: #2ecc71;
+            margin-bottom: 1rem;
+            font-size: 1.8rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 2rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: var(--excel-green);
+            color: white;
+            font-weight: 600;
+        }
+
+        .tool-es { font-weight: bold; }
+        .tool-en { color: var(--en-color); }
+        
+        .badge-path {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+            color: #a8b2c1;
+        }
+
+        /* QUESTION STYLES */
+        .question-header {
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .lang-badge {
+            font-size: 1.5rem;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .option-btn {
+            background: var(--hover-bg);
+            border: 1px solid var(--border);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1.1rem;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(255,255,255,0.15);
+            transform: scale(1.01);
+        }
+
+        .option-btn .letter {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 30px;
+            height: 30px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 50%;
+            font-weight: bold;
+            color: var(--blue);
+        }
+
+        .option-btn.correct {
+            background: rgba(46, 204, 113, 0.2);
+            border-color: var(--green);
+        }
+
+        .option-btn.wrong {
+            background: rgba(231, 76, 60, 0.2);
+            border-color: var(--red);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .feedback {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        .feedback.error {
+            background: rgba(231, 76, 60, 0.2);
+            color: #ff7675;
+            border: 1px solid var(--red);
+        }
+
+        .feedback.success {
+            background: rgba(46, 204, 113, 0.2);
+            color: #55efc4;
+            border: 1px solid var(--green);
+        }
+
+        /* BUTTONS */
+        .primary-btn {
+            background: var(--excel-green);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            display: block;
+            margin: 2rem auto;
+            transition: background 0.3s, transform 0.2s;
+            box-shadow: 0 4px 15px rgba(33, 115, 70, 0.4);
+        }
+
+        .primary-btn:hover {
+            background: #1e8449;
+            transform: translateY(-2px);
+        }
+
+        .next-btn {
+            background: var(--blue);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            display: none;
+            float: right;
+        }
+
+        .next-btn:hover { background: #3b82f6; }
+
+        /* N4 STYLES */
+        .n4-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .n4-input-group {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .formula-input {
+            flex-grow: 1;
+            background: #1a1f2e;
+            color: #7fffc4;
+            font-family: 'Consolas', 'Courier New', monospace;
+            border: 1px solid var(--border);
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            outline: none;
+        }
+
+        .formula-input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 10px rgba(74, 158, 255, 0.2);
+        }
+        
+        .formula-input:disabled {
+            background: rgba(0,0,0,0.3);
+            color: var(--muted);
+            cursor: not-allowed;
+        }
+
+        .check-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .check-btn:hover {
+            background: var(--hover-bg);
+        }
+
+        .n4-success {
+            color: var(--green);
+            font-weight: bold;
+            display: none;
+            font-size: 1.2rem;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* REPORT STYLES */
+        .report-header { text-align: center; margin-bottom: 2rem; }
+        .progress-bar-container {
+            width: 100%;
+            height: 30px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 1.5rem 0;
+            border: 1px solid var(--border);
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--excel-green), var(--green));
+            width: 0%;
+            transition: width 1s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 1rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .report-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        /* ANIMATIONS */
+        .floating-points {
+            position: fixed;
+            color: var(--yellow);
+            font-weight: bold;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: floatUp 1.5s forwards;
+            z-index: 1000;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.5); }
+        }
+
+        /* CONFETTI */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .clearfix::after {
+            content: "";
+            clear: both;
+            display: table;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <header>
+        <div style="font-size: 1.4rem; font-weight: bold;">
+            📗 Vínculos <span style="color:var(--en-color)">/ Links</span>
+        </div>
+        <div class="stats-bar">
+            <span>👤 <span id="ui-alumno">Alumno</span></span>
+            <span>⭐ <span id="ui-points">0</span></span>
+            <span>🎯 <span id="ui-level">Teoría</span></span>
+        </div>
+    </header>
+
+    <nav>
+        <button class="nav-tab active" data-target="teoria">Teoría</button>
+        <button class="nav-tab locked" data-target="n1">🔵 N1</button>
+        <button class="nav-tab locked" data-target="n2">🟠 N2</button>
+        <button class="nav-tab locked" data-target="n3">🟡 N3</button>
+        <button class="nav-tab locked" data-target="n4">🔴 N4</button>
+    </nav>
+
+    <div class="container">
+        
+        <!-- SECCIÓN: TEORÍA -->
+        <div id="teoria" class="section active">
+            <div class="hook-box">
+                <h2>¡Navegá por tus planillas como un pro! 🚀</h2>
+                <p>Imaginá tener un libro de Excel con 50 hojas. Buscar información sería una pesadilla. Con las herramientas de Vínculos, podés crear menús interactivos, saltar a sitios web externos, o abrir archivos directamente desde tu planilla. ¡Convertí tus celdas en portales!</p>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre ES</th>
+                        <th>Nombre EN</th>
+                        <th>¿Para qué sirve?</th>
+                        <th>¿Cuándo usarla?</th>
+                    </tr>
+                </thead>
+                <tbody id="theory-table-body">
+                    <!-- Llenado por JS -->
+                </tbody>
+            </table>
+
+            <div id="theory-cards">
+                <!-- Llenado por JS -->
+            </div>
+
+            <button class="primary-btn" onclick="startLevel(1)">¡Entendido! Iniciar Nivel 1 →</button>
+        </div>
+
+        <!-- SECCIÓN: N1 -->
+        <div id="n1" class="section">
+            <div class="card">
+                <h2 style="color: var(--blue); margin-bottom: 1rem;">Nivel 1: ¿Para qué sirve? 🔵</h2>
+                <p style="color: var(--muted); margin-bottom: 2rem;">Lee el nombre de la herramienta y selecciona su descripción correcta. (8 pts c/u)</p>
+                
+                <div id="n1-container"></div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN: N2 -->
+        <div id="n2" class="section">
+            <div class="card">
+                <h2 style="color: #e67e22; margin-bottom: 1rem;">Nivel 2: ¿Dónde está? 🟠</h2>
+                <p style="color: var(--muted); margin-bottom: 2rem;">Presta atención al idioma de la herramienta para encontrar su pestaña o grupo. Tienes 1 solo intento. (8 pts c/u)</p>
+                
+                <div id="n2-container"></div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN: N3 -->
+        <div id="n3" class="section">
+            <div class="card">
+                <h2 style="color: var(--yellow); margin-bottom: 1rem;">Nivel 3: ¿Cuándo usarla? 🟡</h2>
+                <p style="color: var(--muted); margin-bottom: 2rem;">Lee la situación laboral/escolar y elige la herramienta adecuada. (8 pts c/u)</p>
+                
+                <div id="n3-container"></div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN: N4 -->
+        <div id="n4" class="section">
+            <div class="card">
+                <h2 style="color: var(--red); margin-bottom: 1rem;">Nivel 4: Escribí el nombre 🔴</h2>
+                <p style="color: var(--muted); margin-bottom: 2rem;">Escribe el nombre de la herramienta en el idioma solicitado (sin tildes, sin espacios, todo junto). (16 pts c/u)</p>
+                
+                <div id="n4-container" class="options-grid" style="gap: 2rem;">
+                    <!-- Llenado por JS -->
+                </div>
+            </div>
+
+            <button class="primary-btn" style="background: var(--blue); width: 100%;" onclick="showCompletion()">📊 Ver reporte final →</button>
+        </div>
+
+        <!-- SECCIÓN: REPORTE -->
+        <div id="reporte" class="section">
+            <div class="card">
+                <div class="report-header">
+                    <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;" id="report-title">¡Misión Completada!</h1>
+                    <p style="font-size: 1.2rem; color: var(--muted);" id="report-msg">Has finalizado la lección de Vínculos.</p>
+                </div>
+
+                <div class="progress-bar-container">
+                    <div class="progress-fill" id="report-bar">0/200 pts</div>
+                </div>
+
+                <div class="report-grid">
+                    <div class="card" style="background: rgba(0,0,0,0.3); border: none; margin: 0;">
+                        <h3 style="color: var(--blue); margin-bottom: 1rem;">Desglose de Puntos</h3>
+                        <p>🔵 Nivel 1: <strong id="r-n1">0</strong>/40</p>
+                        <p>🟠 Nivel 2: <strong id="r-n2">0</strong>/40</p>
+                        <p>🟡 Nivel 3: <strong id="r-n3">0</strong>/40</p>
+                        <p>🔴 Nivel 4: <strong id="r-n4">0</strong>/80</p>
+                        <hr style="border: 0; border-top: 1px solid var(--border); margin: 0.5rem 0;">
+                        <p style="font-size: 1.2rem;">Total: <strong id="r-total" style="color: var(--yellow);">0</strong>/200</p>
+                    </div>
+
+                    <div class="card" style="background: rgba(0,0,0,0.3); border: none; margin: 0;">
+                        <h3 style="color: var(--excel-green); margin-bottom: 1rem;">Glosario Rápido 📚</h3>
+                        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem;">
+                            <li>Vínculo → <span style="color:var(--en-color)">Link</span></li>
+                            <li>Quitar vínculo → <span style="color:var(--en-color)">Remove Link</span></li>
+                            <li>Lugar de este documento → <span style="color:var(--en-color)">Place in This Document</span></li>
+                            <li>Modificar vínculo → <span style="color:var(--en-color)">Edit Link</span></li>
+                            <li>Dirección de correo electrónico → <span style="color:var(--en-color)">E-mail Address</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <button class="primary-btn" style="margin: 0; background: var(--muted);" onclick="location.reload()">🔄 Reiniciar Lección</button>
+                    <button class="primary-btn" style="margin: 0;" onclick="window.volverAlMapa()">🗺️ Volver al Mapa</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+<script>
+    // --- ESTADO ---
+    const state = {
+        name: window.EQ_ALUMNO_NOMBRE || "Alumno",
+        points: 0,
+        level: 0, // 0 = Teoría, 1-4 = Niveles
+        ptsN1: 0,
+        ptsN2: 0,
+        ptsN3: 0,
+        ptsN4: 0,
+        currentQuestionIndex: 0
+    };
+    window.state = state;
+
+    // --- DATOS ---
+    const tools = [
+        {
+            nameES: "Vínculo (Archivo o Web)",
+            nameEN: "Link (Existing File or Web Page)",
+            tab: "Insertar", tabEN: "Insert",
+            group: "Vínculos", groupEN: "Links",
+            desc: "Permite insertar un enlace que dirige a una página web externa o abre otro archivo desde tu computadora.",
+            example: "Hacer un botón que al pulsarlo abra la página oficial del colegio (ej: www.colegio.edu)."
+        },
+        {
+            nameES: "Lugar de este documento",
+            nameEN: "Place in This Document",
+            tab: "Insertar > Vínculo", tabEN: "Insert > Link",
+            group: "Cuadro de Diálogo", groupEN: "Dialog Box",
+            desc: "Crea un salto directo a otra hoja o a una celda específica dentro del mismo libro de Excel.",
+            example: "En un inventario general, crear un índice que te lleve directo a la hoja 'Stock Marzo'."
+        },
+        {
+            nameES: "Quitar vínculo",
+            nameEN: "Remove Link",
+            tab: "Inicio / Clic Derecho", tabEN: "Home / Right Click",
+            group: "Modificar / Menú Contextual", groupEN: "Editing / Context Menu",
+            desc: "Elimina el enlace oculto detrás del texto, dejando solo el texto normal (quita el subrayado azul y la interactividad).",
+            example: "Pegaste un texto de Wikipedia que vino lleno de enlaces azules y querés que sea texto común."
+        },
+        {
+            nameES: "Modificar vínculo",
+            nameEN: "Edit Link",
+            tab: "Clic Derecho", tabEN: "Right Click",
+            group: "Menú Contextual", groupEN: "Context Menu",
+            desc: "Abre el cuadro de diálogo para cambiar la dirección o destino al que apunta un hipervínculo ya existente.",
+            example: "Un enlace apuntaba a las notas del '1er Trimestre' y querés actualizarlo para que apunte al '2do Trimestre'."
+        },
+        {
+            nameES: "Dirección de correo electrónico",
+            nameEN: "E-mail Address",
+            tab: "Insertar > Vínculo", tabEN: "Insert > Link",
+            group: "Cuadro de Diálogo", groupEN: "Dialog Box",
+            desc: "Genera un enlace que al hacer clic abre automáticamente la aplicación de correo electrónico (ej. Outlook) con el destinatario ya escrito.",
+            example: "En una planilla de proveedores, hacer clic en el nombre para redactarles un mail automático pidiendo presupuesto."
+        }
+    ];
+
+    const q1 = [
+        {
+            lang: "es", toolES: tools[0].nameES, toolEN: tools[0].nameEN,
+            options: [
+                "Crear un salto a una página web externa u otro archivo.",
+                "Borrar una celda con hipervínculos.",
+                "Enviar un email automáticamente sin abrir Outlook.",
+                "Vincular celdas con fórmulas matemáticas complejas."
+            ], correct: 0
+        },
+        {
+            lang: "en", toolES: tools[1].nameES, toolEN: tools[1].nameEN,
+            options: [
+                "Para buscar errores en el documento.",
+                "Para navegar rápidamente a otra hoja o celda en el mismo libro.",
+                "Para guardar el documento en un lugar específico.",
+                "Para darle formato de hipervínculo al texto."
+            ], correct: 1
+        },
+        {
+            lang: "es", toolES: tools[2].nameES, toolEN: tools[2].nameEN,
+            options: [
+                "Deshacer el último cambio realizado en la hoja.",
+                "Ocultar la celda para que no se imprima.",
+                "Eliminar la interactividad del enlace manteniendo el texto escrito.",
+                "Borrar tanto el texto como el hipervínculo de la celda."
+            ], correct: 2
+        },
+        {
+            lang: "en", toolES: tools[3].nameES, toolEN: tools[3].nameEN,
+            options: [
+                "Para cambiar el color de la letra del vínculo.",
+                "Para actualizar o cambiar la dirección de destino de un vínculo existente.",
+                "Para copiar el vínculo al portapapeles.",
+                "Para forzar que el vínculo se abra en una ventana nueva."
+            ], correct: 1
+        },
+        {
+            lang: "es", toolES: tools[4].nameES, toolEN: tools[4].nameEN,
+            options: [
+                "Enviar el libro actual como archivo adjunto por correo.",
+                "Validar si un correo electrónico está bien escrito.",
+                "Abrir el cliente de correo predeterminado con la dirección ya completada.",
+                "Descargar los correos de Outlook a una tabla de Excel."
+            ], correct: 2
+        }
+    ];
+
+    const q2 = [
+        {
+            lang: "es", 
+            badge: "🇪🇸",
+            toolName: "Vínculo (Archivo o página web)",
+            askType: "tab",
+            question: "¿En qué pestaña de la Cinta de Opciones se encuentra esta herramienta?",
+            options: ["Inicio", "Insertar", "Datos", "Revisar"],
+            correct: 1
+        },
+        {
+            lang: "en", 
+            badge: "🇺🇸",
+            toolName: "Remove Link",
+            askType: "group",
+            question: "Si usás la pestaña 'Home' (Inicio) para hacer esto, ¿en qué grupo se encuentra la herramienta?",
+            options: ["Font", "Alignment", "Editing", "Cells"],
+            correct: 2
+        },
+        {
+            lang: "es", 
+            badge: "🇪🇸",
+            toolName: "Lugar de este documento",
+            askType: "tab",
+            question: "Esta opción está dentro del cuadro de diálogo al que se accede desde la pestaña...",
+            options: ["Diseño de página", "Fórmulas", "Insertar", "Vista"],
+            correct: 2
+        },
+        {
+            lang: "en", 
+            badge: "🇺🇸",
+            toolName: "Link",
+            askType: "group",
+            question: "¿Qué grupo dentro de la pestaña 'Insert' (Insertar) contiene a esta herramienta?",
+            options: ["Tables", "Illustrations", "Links", "Charts"],
+            correct: 2
+        },
+        {
+            lang: "es", 
+            badge: "🇪🇸",
+            toolName: "Modificar vínculo",
+            askType: "tab",
+            question: "Además de la Cinta, ¿cuál es la forma más rápida de encontrar esta opción?",
+            options: ["Pestaña Inicio", "Menú Contextual (Clic derecho)", "Pestaña Datos", "Barra de estado"],
+            correct: 1
+        }
+    ];
+
+    const q3 = [
+        {
+            lang: "es", badge: "🇪🇸",
+            scenario: "Sos el tesorero del curso y armaste un índice en la primera hoja. Querés hacer clic en 'Abril' y que te lleve directamente a la hoja donde están los pagos de ese mes.",
+            options: [
+                "Vínculo / Link",
+                "Lugar de este documento / Place in This Document",
+                "Modificar vínculo / Edit Link"
+            ], correct: 1
+        },
+        {
+            lang: "en", badge: "🇺🇸",
+            scenario: "Pegaste una lista de nombres de un sitio web y todos vinieron con subrayado azul que abre Wikipedia al hacer clic. Querés que vuelvan a ser texto normal.",
+            options: [
+                "Remove Link / Quitar vínculo",
+                "Edit Link / Modificar vínculo",
+                "E-mail Address / Dirección de correo electrónico"
+            ], correct: 0
+        },
+        {
+            lang: "es", badge: "🇪🇸",
+            scenario: "En una planilla de investigación escolar, necesitas poner la fuente de la información, para que la profesora pueda hacer clic e ir directo a la página web del artículo.",
+            options: [
+                "Dirección de correo electrónico / E-mail Address",
+                "Lugar de este documento / Place in This Document",
+                "Vínculo (Archivo o página web) / Link"
+            ], correct: 2
+        },
+        {
+            lang: "en", badge: "🇺🇸",
+            scenario: "El mail de tu profesora cambió de @colegio.org a @edu.org. La celda ya tiene un vínculo de correo, pero necesitás actualizarlo con la nueva dirección.",
+            options: [
+                "Place in This Document / Lugar de este documento",
+                "Edit Link / Modificar vínculo",
+                "Remove Link / Quitar vínculo"
+            ], correct: 1
+        },
+        {
+            lang: "es", badge: "🇪🇸",
+            scenario: "Armaste una base de datos de exalumnos y querés que al tocar el nombre de un alumno, se abra directamente Gmail o Outlook listo para mandarle un mensaje.",
+            options: [
+                "Vínculo (Archivo o página web) / Link",
+                "Dirección de correo electrónico / E-mail Address",
+                "Lugar de este documento / Place in This Document"
+            ], correct: 1
+        }
+    ];
+
+    const q4 = [
+        {
+            lang: "es", badge: "🇪🇸",
+            toolIdx: 0,
+            prompt: "Herramienta que crea un enlace hacia un archivo externo o página web.",
+            alts: ["vinculo", "insertarvinculo", "hipervinculo", "link", "insertlink","Vínculo (Archivo o Web)"]
+        },
+        {
+            lang: "en", badge: "🇺🇸",
+            toolIdx: 2,
+            prompt: "Herramienta para eliminar la interactividad y el texto azul subrayado de una celda.",
+            alts: ["removelink", "removehyperlink", "clearhyperlink", "quitarvinculo", "eliminarvinculo"]
+        },
+        {
+            lang: "es", badge: "🇪🇸",
+            toolIdx: 1,
+            prompt: "Opción para crear un salto a otra hoja dentro del mismo libro.",
+            alts: ["lugardeestedocumento", "lugar", "estedocumento", "lugarendocumento", "placeinthisdocument", "placeindocument"]
+        },
+        {
+            lang: "en", badge: "🇺🇸",
+            toolIdx: 3,
+            prompt: "Herramienta para cambiar hacia dónde apunta un hipervínculo ya existente.",
+            alts: ["editlink", "edithyperlink", "modificarvinculo", "editarvinculo"]
+        },
+        {
+            lang: "es", badge: "🇪🇸",
+            toolIdx: 4,
+            prompt: "Opción para que al hacer clic se abra el programa de correos con el destinatario cargado.",
+            alts: ["direcciondecorreoelectronico", "correo", "correoelectronico", "direcciondecorreo", "email", "emailaddress"]
+        }
+    ];
+
+    // --- INICIALIZACIÓN ---
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("ui-alumno").textContent = state.name;
+        renderTheory();
+    });
+
+    function updateNav() {
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.classList.remove('active');
+            let t = tab.getAttribute('data-target');
+            if(t === 'teoria' && state.level === 0) tab.classList.add('active');
+            if(t === 'n1') {
+                if(state.level >= 1) tab.classList.remove('locked');
+                if(state.level === 1) tab.classList.add('active');
+            }
+            if(t === 'n2') {
+                if(state.level >= 2) tab.classList.remove('locked');
+                if(state.level === 2) tab.classList.add('active');
+            }
+            if(t === 'n3') {
+                if(state.level >= 3) tab.classList.remove('locked');
+                if(state.level === 3) tab.classList.add('active');
+            }
+            if(t === 'n4') {
+                if(state.level >= 4) tab.classList.remove('locked');
+                if(state.level === 4) tab.classList.add('active');
+            }
+        });
+        document.getElementById("ui-points").textContent = state.points;
+        const levelNames = ["Teoría", "Nivel 1", "Nivel 2", "Nivel 3", "Nivel 4"];
+        document.getElementById("ui-level").textContent = state.level <= 4 ? levelNames[state.level] : "Reporte";
+    }
+
+    function switchSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        updateNav();
+    }
+
+    function startLevel(lvl) {
+        state.level = lvl;
+        state.currentQuestionIndex = 0;
+        if(lvl === 1) { buildN1(); switchSection('n1'); }
+        if(lvl === 2) { buildN2(); switchSection('n2'); }
+        if(lvl === 3) { buildN3(); switchSection('n3'); }
+        if(lvl === 4) { buildN4(); switchSection('n4'); }
+    }
+
+    function addPoints(pts, e, nivel) {
+        state.points += pts;
+        if(nivel === 1) state.ptsN1 += pts;
+        if(nivel === 2) state.ptsN2 += pts;
+        if(nivel === 3) state.ptsN3 += pts;
+        if(nivel === 4) state.ptsN4 += pts;
+        document.getElementById("ui-points").textContent = state.points;
+
+        if(e) {
+            const floatEl = document.createElement('div');
+            floatEl.className = 'floating-points';
+            floatEl.textContent = `+${pts} ⭐`;
+            floatEl.style.left = `${e.clientX}px`;
+            floatEl.style.top = `${e.clientY - 20}px`;
+            document.body.appendChild(floatEl);
+            setTimeout(() => floatEl.remove(), 1500);
+        }
+    }
+
+    // --- TEORÍA ---
+    function renderTheory() {
+        const tbody = document.getElementById("theory-table-body");
+        const cards = document.getElementById("theory-cards");
+        
+        tools.forEach(t => {
+            // Fila de tabla
+            let tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td class="tool-es">${t.nameES}</td>
+                <td class="tool-en">${t.nameEN}</td>
+                <td>${t.desc}</td>
+                <td style="color:var(--muted); font-style:italic;">${t.example}</td>
+            `;
+            tbody.appendChild(tr);
+
+            // Card
+            let card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+                <h3 style="margin-bottom:0.5rem; font-size:1.2rem;">
+                    <span class="tool-es">${t.nameES}</span> / <span class="tool-en">${t.nameEN}</span>
+                </h3>
+                <div class="badge-path">📌 Cinta: ${t.tab} / Tab: ${t.tabEN} &nbsp;>&nbsp; Grupo: ${t.group} / Group: ${t.groupEN}</div>
+                <p style="margin-bottom: 0.5rem;"><strong>¿Qué hace?:</strong> ${t.desc}</p>
+                <p style="color:var(--muted)"><strong>Ejemplo:</strong> ${t.example}</p>
+            `;
+            cards.appendChild(card);
+        });
+    }
+
+    // --- NIVEL 1 ---
+    function buildN1() {
+        const container = document.getElementById("n1-container");
+        container.innerHTML = '';
+        
+        if (state.currentQuestionIndex >= q1.length) {
+            container.innerHTML = `
+                <div style="text-align:center; padding: 2rem;">
+                    <h3 style="color:var(--green); margin-bottom:1rem;">¡Nivel 1 Completado! 🎉</h3>
+                    <button class="primary-btn" onclick="startLevel(2)">Siguiente Nivel →</button>
+                </div>`;
+            triggerConfetti();
+            return;
+        }
+
+        const q = q1[state.currentQuestionIndex];
+        const letters = ['A','B','C','D'];
+        
+        let html = `
+            <div class="question-header">
+                <span class="lang-badge">${q.lang === 'es' ? '🇪🇸' : '🇺🇸'}</span>
+                <strong>${q.toolES} / <span style="color:var(--en-color)">${q.toolEN}</span></strong>
+            </div>
+            <div class="options-grid" id="n1-options">
+        `;
+
+        q.options.forEach((opt, idx) => {
+            html += `<button class="option-btn" onclick="checkN1(${idx}, ${q.correct}, event)">
+                        <span class="letter">${letters[idx]}</span>
+                        <span>${opt}</span>
+                     </button>`;
+        });
+
+        html += `</div>
+                 <div id="n1-feedback" class="feedback"></div>
+                 <button id="n1-next" class="next-btn" onclick="nextN1()">Siguiente ➔</button>
+                 <div class="clearfix"></div>`;
+        
+        container.innerHTML = html;
+    }
+
+    function checkN1(selected, correct, event) {
+        const btns = document.querySelectorAll('#n1-options .option-btn');
+        btns.forEach(b => b.disabled = true);
+        const fb = document.getElementById("n1-feedback");
+
+        if(selected === correct) {
+            btns[selected].classList.add("correct");
+            fb.textContent = "¡Correcto! Excelente deducción. ✅";
+            fb.className = "feedback success show";
+            addPoints(8, event, 1);
+        } else {
+            btns[selected].classList.add("wrong");
+            fb.textContent = "❌ Incorrecto. Piensa bien en la función de la herramienta.";
+            fb.className = "feedback error show";
+        }
+        document.getElementById("n1-next").style.display = "block";
+    }
+
+    function nextN1() {
+        state.currentQuestionIndex++;
+        buildN1();
+    }
+
+    // --- NIVEL 2 (Modificado a 1 solo paso) ---
+    function buildN2() {
+        const container = document.getElementById("n2-container");
+        container.innerHTML = '';
+        
+        if (state.currentQuestionIndex >= q2.length) {
+            container.innerHTML = `
+                <div style="text-align:center; padding: 2rem;">
+                    <h3 style="color:var(--green); margin-bottom:1rem;">¡Nivel 2 Completado! 🎉</h3>
+                    <button class="primary-btn" onclick="startLevel(3)">Siguiente Nivel →</button>
+                </div>`;
+            triggerConfetti();
+            return;
+        }
+
+        const q = q2[state.currentQuestionIndex];
+        const letters = ['A','B','C','D'];
+        
+        let html = `
+            <div class="question-header">
+                <span class="lang-badge">${q.badge}</span>
+                <strong>${q.toolName}</strong>
+            </div>
+            <p style="margin-bottom:1rem; font-size:1.1rem; color:var(--text);">${q.question}</p>
+            <div class="options-grid" id="n2-options">
+        `;
+
+        q.options.forEach((opt, idx) => {
+            html += `<button class="option-btn" onclick="checkN2(${idx}, ${q.correct}, event)">
+                        <span class="letter">${letters[idx]}</span>
+                        <span>${opt}</span>
+                     </button>`;
+        });
+
+        html += `</div>
+                 <div id="n2-feedback" class="feedback"></div>
+                 <button id="n2-next" class="next-btn" onclick="nextN2()">Siguiente ➔</button>
+                 <div class="clearfix"></div>`;
+        
+        container.innerHTML = html;
+    }
+
+    function checkN2(selected, correct, event) {
+        const btns = document.querySelectorAll('#n2-options .option-btn');
+        btns.forEach(b => b.disabled = true);
+        const fb = document.getElementById("n2-feedback");
+
+        if(selected === correct) {
+            btns[selected].classList.add("correct");
+            fb.textContent = "¡Ubicación exacta! ✅";
+            fb.className = "feedback success show";
+            addPoints(8, event, 2);
+        } else {
+            btns[selected].classList.add("wrong");
+            fb.textContent = "❌ Ubicación incorrecta. Recuerda memorizar las Cintas de Opciones.";
+            fb.className = "feedback error show";
+        }
+        document.getElementById("n2-next").style.display = "block";
+    }
+
+    function nextN2() {
+        state.currentQuestionIndex++;
+        buildN2();
+    }
+
+    // --- NIVEL 3 ---
+    function buildN3() {
+        const container = document.getElementById("n3-container");
+        container.innerHTML = '';
+        
+        if (state.currentQuestionIndex >= q3.length) {
+            container.innerHTML = `
+                <div style="text-align:center; padding: 2rem;">
+                    <h3 style="color:var(--green); margin-bottom:1rem;">¡Nivel 3 Completado! 🎉</h3>
+                    <button class="primary-btn" onclick="startLevel(4)">Siguiente Nivel →</button>
+                </div>`;
+            triggerConfetti();
+            return;
+        }
+
+        const q = q3[state.currentQuestionIndex];
+        const letters = ['A','B','C'];
+        
+        let html = `
+            <div class="question-header" style="align-items: flex-start;">
+                <span class="lang-badge" style="margin-top:-5px">${q.badge}</span>
+                <strong style="color:var(--text); font-weight:normal; line-height:1.4">${q.scenario}</strong>
+            </div>
+            <div class="options-grid" id="n3-options">
+        `;
+
+        q.options.forEach((opt, idx) => {
+            html += `<button class="option-btn" onclick="checkN3(${idx}, ${q.correct}, event)">
+                        <span class="letter">${letters[idx]}</span>
+                        <span>${opt}</span>
+                     </button>`;
+        });
+
+        html += `</div>
+                 <div id="n3-feedback" class="feedback"></div>
+                 <button id="n3-next" class="next-btn" onclick="nextN3()">Siguiente ➔</button>
+                 <div class="clearfix"></div>`;
+        
+        container.innerHTML = html;
+    }
+
+    function checkN3(selected, correct, event) {
+        const btns = document.querySelectorAll('#n3-options .option-btn');
+        btns.forEach(b => b.disabled = true);
+        const fb = document.getElementById("n3-feedback");
+
+        if(selected === correct) {
+            btns[selected].classList.add("correct");
+            fb.textContent = "¡Elección perfecta para la situación! ✅";
+            fb.className = "feedback success show";
+            addPoints(8, event, 3);
+        } else {
+            btns[selected].classList.add("wrong");
+            fb.textContent = "❌ Esa herramienta no es la mejor para este caso.";
+            fb.className = "feedback error show";
+        }
+        document.getElementById("n3-next").style.display = "block";
+    }
+
+    function nextN3() {
+        state.currentQuestionIndex++;
+        buildN3();
+    }
+
+    // --- NIVEL 4 ---
+    function buildN4() {
+        const container = document.getElementById("n4-container");
+        container.innerHTML = '';
+        
+        q4.forEach((q, idx) => {
+            let item = document.createElement("div");
+            item.className = "card n4-item";
+            item.style.marginBottom = "0";
+            
+            item.innerHTML = `
+                <div style="margin-bottom:0.5rem;">
+                    <span class="lang-badge">${q.badge}</span> 
+                    <span style="color:var(--text); font-size:1.1rem;">${q.prompt}</span>
+                </div>
+                <div class="n4-input-group">
+                    <input type="text" id="n4-in-${idx}" class="formula-input" placeholder="Escribe el comando..." autocomplete="off" spellcheck="false">
+                    <button id="n4-btn-${idx}" class="check-btn" onclick="checkN4(${idx}, event)">Comprobar</button>
+                    <div id="n4-ok-${idx}" class="n4-success">✓ ${tools[q.toolIdx].nameES} / <span style="color:var(--en-color); font-weight:normal">${tools[q.toolIdx].nameEN}</span></div>
+                </div>
+                <div id="n4-fb-${idx}" class="feedback" style="margin-top:0.5rem; padding:0.5rem;"></div>
+            `;
+            container.appendChild(item);
+        });
+    }
+
+    function normalizar(txt) {
+        return txt.toLowerCase()
+                  .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // quita tildes
+                  .replace(/\s+/g, '') // quita espacios
+                  .replace(/[^a-z]/g, ''); // quita símbolos raros
+    }
+
+    function checkN4(idx, event) {
+        const inputEl = document.getElementById(`n4-in-${idx}`);
+        const btnEl = document.getElementById(`n4-btn-${idx}`);
+        const fbEl = document.getElementById(`n4-fb-${idx}`);
+        const okEl = document.getElementById(`n4-ok-${idx}`);
+        
+        const answer = normalizar(inputEl.value);
+        const correctAlts = q4[idx].alts;
+
+        if(correctAlts.includes(answer)) {
+            inputEl.disabled = true;
+            btnEl.style.display = "none";
+            fbEl.style.display = "none";
+            okEl.style.display = "flex";
+            addPoints(16, event, 4);
+        } else {
+            fbEl.textContent = "❌ Incorrecto, revisa la escritura e intenta de nuevo.";
+            fbEl.className = "feedback error show";
+            inputEl.focus();
+        }
+    }
+
+    // --- REPORTE FINAL ---
+    function showCompletion() {
+        switchSection('reporte');
+        state.level = 5;
+        
+        document.getElementById('r-n1').textContent = state.ptsN1;
+        document.getElementById('r-n2').textContent = state.ptsN2;
+        document.getElementById('r-n3').textContent = state.ptsN3;
+        document.getElementById('r-n4').textContent = state.ptsN4;
+        document.getElementById('r-total').textContent = state.points;
+        
+        const bar = document.getElementById('report-bar');
+        const percent = (state.points / 200) * 100;
+        setTimeout(() => {
+            bar.style.width = percent + '%';
+            bar.textContent = state.points + '/200 pts';
+        }, 100);
+
+        const title = document.getElementById('report-title');
+        const msg = document.getElementById('report-msg');
+
+        if(state.points >= 180) {
+            title.textContent = "¡Rango Leyenda! 🏆";
+            title.style.color = varColor('--yellow');
+            msg.textContent = "¡Excelente! Dominás los Vínculos y estás listísimo para el examen MOS. (Aprobado)";
+            triggerConfetti();
+        } else if(state.points >= 140) {
+            title.textContent = "¡Rango Experto! 🥈";
+            title.style.color = "#bdc3c7";
+            msg.textContent = "¡Muy bien hecho! Conocés los atajos, con un poco de práctica serás invencible. (Aprobado)";
+            triggerConfetti();
+        } else if(state.points >= 100) {
+            title.textContent = "Rango Aprendiz 🥉";
+            title.style.color = "#cd7f32";
+            msg.textContent = "Aprobaste con lo justo. Te recomendamos repasar los nombres en inglés. (Aprobado)";
+        } else {
+            title.textContent = "Rango Novato 💔";
+            title.style.color = varColor('--red');
+            msg.textContent = "La lección requiere más atención. Volvé a leer la teoría e intentalo de nuevo. (Reprobado)";
+        }
+    }
+
+    function varColor(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#fff';
+    }
+
+    // --- CONFETTI ANIMATION ---
+    function triggerConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        let particles = [];
+        const colors = ['#217346', '#2ecc71', '#4a9eff', '#f1c40f', '#e74c3c'];
+
+        for(let i=0; i<100; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                w: Math.random() * 10 + 5,
+                h: Math.random() * 10 + 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speedY: Math.random() * 3 + 2,
+                speedX: Math.random() * 2 - 1,
+                rot: Math.random() * 360,
+                rotSpeed: Math.random() * 5 - 2.5
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let active = false;
+            particles.forEach(p => {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.rot += p.rotSpeed;
+                
+                if(p.y < canvas.height) active = true;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot * Math.PI / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+                ctx.restore();
+            });
+
+            if(active) requestAnimationFrame(animate);
+            else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        animate();
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Quest - Función MIN</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: rgba(255,255,255,0.06);
+            --border: rgba(255,255,255,0.12);
+            --green: #2ecc71;
+            --excel-green: #217346;
+            --blue: #4a9eff;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --text: #e8eaf0;
+            --muted: #8892a4;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            line-height: 1.6;
+            overflow-x: hidden;
+            padding-bottom: 50px;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(15, 17, 23, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .logo { font-size: 1.2rem; font-weight: bold; color: var(--green); }
+        .pill {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pill.points { border-color: var(--yellow); color: var(--yellow); }
+        .pill.level { border-color: var(--blue); color: var(--blue); }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .tab-btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: 600;
+            font-size: 0.9rem;
+            flex: 1;
+            text-align: center;
+        }
+
+        .tab-btn.active { color: var(--text); border-color: var(--green); background: rgba(46, 204, 113, 0.1); }
+        .tab-btn.locked { opacity: 0.4; cursor: not-allowed; }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 0 15px; }
+        .tab-content { display: none; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
+
+        .syntax-box {
+            background: rgba(33, 115, 70, 0.15);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            color: #7fffc4;
+            margin: 10px 0;
+            border: 1px dashed rgba(46, 204, 113, 0.3);
+        }
+
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin: 10px 0;
+            background: #1a1f2e;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .excel-table th { background: #2d3548; color: var(--muted); text-align: left; padding: 8px; border: 1px solid var(--border); }
+        .excel-table td { padding: 8px; border: 1px solid var(--border); color: #cbd5e1; }
+
+        .formula-display {
+            background: #1a1f2e;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Consolas', monospace;
+            font-size: 1.1rem;
+            margin: 10px 0;
+            border: 1px solid var(--border);
+        }
+        .f-name { color: #dcdcaa; }
+        .f-range { color: #4a9eff; }
+
+        .question-card { display: none; }
+        .question-card.active { display: block; }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 20px; }
+        .option-btn {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: var(--text);
+            transition: 0.2s;
+        }
+        .option-btn.disabled { cursor: default; opacity: 0.7; }
+        .option-btn .circle {
+            width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;
+        }
+        .option-btn.correct { background: rgba(46, 204, 113, 0.2); border-color: var(--green); }
+        .option-btn.correct .circle { background: var(--green); border-color: var(--green); color: white; }
+        .option-btn.wrong { background: rgba(231, 76, 60, 0.2); border-color: var(--red); }
+        .option-btn.wrong .circle { background: var(--red); border-color: var(--red); color: white; }
+
+        .btn-next {
+            display: none;
+            width: 100%;
+            background: var(--excel-green);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .formula-input {
+            width: 100%;
+            background: #1a1f2e;
+            border: 2px solid var(--border);
+            color: #7fffc4;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 1rem;
+            margin: 10px 0;
+        }
+        .formula-input:disabled { opacity: 0.6; border-color: var(--border); }
+
+        .report-card { text-align: center; }
+        .score-badge {
+            background: rgba(241, 196, 15, 0.1);
+            color: var(--yellow);
+            font-size: 3rem;
+            font-weight: bold;
+            padding: 20px;
+            border-radius: 50%;
+            width: 140px; height: 140px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 20px auto;
+            border: 4px solid var(--yellow);
+        }
+        
+        .points-anim {
+            position: fixed; pointer-events: none; color: var(--yellow); font-weight: bold;
+            font-size: 1.5rem; animation: floatUp 1s forwards; z-index: 1000;
+        }
+        @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-50px); } }
+        .confetti { position: fixed; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; z-index: 999; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-left">
+        <span class="logo">📗 MIN</span>
+        <span id="alumno-display"></span>
+    </div>
+    <div class="user-info">
+        <div class="pill points">⭐ <span id="pts-display">0</span></div>
+        <div class="pill level">🎯 Nivel <span id="lvl-display">0</span></div>
+    </div>
+</header>
+
+<nav>
+    <div class="tab-btn active" data-tab="theory" onclick="showTab('theory')">Teoría</div>
+    <div class="tab-btn locked" id="tab-n1" data-tab="n1" onclick="showTab('n1')">🔵 Nivel 1</div>
+    <div class="tab-btn locked" id="tab-n2" data-tab="n2" onclick="showTab('n2')">🟡 Nivel 2</div>
+    <div class="tab-btn locked" id="tab-n3" data-tab="n3" onclick="showTab('n3')">🔴 Nivel 3</div>
+</nav>
+
+<!-- TEMPLATE DE TABLA -->
+<template id="table-template">
+    <div class="card" style="border-color: var(--muted)">
+        <div class="card-title" style="font-size: 0.9rem">📊 Tabla: Torneo Interescolar</div>
+        <table class="excel-table">
+            <tr><th></th><th>A (Alumno)</th><th>B (Goles)</th><th>C (Faltas)</th><th>D (Edad)</th></tr>
+            <tr><td>1</td><td>Mateo</td><td>12</td><td>2</td><td>15</td></tr>
+            <tr><td>2</td><td>Valentina</td><td>8</td><td>0</td><td>14</td></tr>
+            <tr><td>3</td><td>Lucas</td><td>15</td><td>4</td><td>16</td></tr>
+            <tr><td>4</td><td>Sofía</td><td>5</td><td>1</td><td>15</td></tr>
+            <tr><td>5</td><td>Thiago</td><td>20</td><td>3</td><td>14</td></tr>
+            <tr><td>6</td><td>Martina</td><td>2</td><td>0</td><td>15</td></tr>
+        </table>
+    </div>
+</template>
+
+<div class="container">
+    <!-- TEORÍA -->
+    <div id="theory" class="tab-content active">
+        <div class="card">
+            <div class="card-title">🔍 ¿Qué es la función MIN?</div>
+            <p>La función <strong>MIN</strong> busca el número más bajo dentro de una lista. Imagina que quieres encontrar al jugador que menos faltas cometió o al alumno más joven del grupo.</p>
+            <div class="syntax-box">=MIN(rango_o_números)</div>
+        </div>
+        <div id="theory-table"></div>
+        <button class="btn-next" style="display:block" onclick="unlockLevel(1)">Empezar Nivel 1 →</button>
+    </div>
+
+    <!-- NIVEL 1 -->
+    <div id="n1" class="tab-content">
+        <div id="n1-table"></div>
+        <div id="quiz1-container"></div>
+    </div>
+
+    <!-- NIVEL 2 -->
+    <div id="n2" class="tab-content">
+        <div id="n2-table"></div>
+        <div id="quiz2-container"></div>
+    </div>
+
+    <!-- NIVEL 3 -->
+    <div id="n3" class="tab-content">
+        <div id="n3-table"></div>
+        <div id="quiz3-container"></div>
+        <button class="btn-next" id="btn-final-report" style="display:block; background: var(--muted)" onclick="showCompletion()">📊 Finalizar y ver reporte</button>
+    </div>
+
+    <!-- REPORTE -->
+    <div id="report" class="tab-content">
+        <div class="card report-card">
+            <h2>🏆 Reporte de Misión</h2>
+            <div class="score-badge" id="final-score">0</div>
+            <p id="approval-msg"></p>
+            <div style="text-align: left; margin: 20px 0; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px;">
+                <div>🔵 Nivel 1: <span id="res-n1"></span>/50</div>
+                <div>🟡 Nivel 2: <span id="res-n2"></span>/50</div>
+                <div>🔴 Nivel 3: <span id="res-n3"></span>/100</div>
+            </div>
+            <button class="option-btn" style="justify-content: center; background: var(--excel-green)" onclick="location.reload()">🔄 Reiniciar lección</button>
+            <button class="option-btn" style="justify-content: center; margin-top:10px" onclick="window.volverAlMapa()">🗺️ Volver al mapa</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const state = {
+        name: window.EQ_ALUMNO_NOMBRE || "Alumno",
+        points: 0,
+        currentLvl: 0,
+        ptsN1: 0, ptsN2: 0, ptsN3: 0,
+        answered: { n1: [], n2: [], n3: [] }
+    };
+    window.state = state;
+
+    const q1 = [
+        { f: "=MIN(B1; B3; B5)", options: ["12", "15", "20", "5"], correct: 0 },
+        { f: "=MIN(C1:C6)", options: ["0", "1", "2", "4"], correct: 0 },
+        { f: "=MIN(D1:D6)", options: ["15", "16", "14", "2"], correct: 2 },
+        { f: "=MIN(B4; C4; D4)", options: ["1", "5", "15", "0"], correct: 0 },
+        { f: "=MIN(B1:B2; 5)", options: ["12", "8", "5", "0"], correct: 2 }
+    ];
+
+    const q2 = [
+        { p: "Menor cantidad de faltas en todo el grupo:", options: ["=MIN(C1:C6)", "=MENOR(C1-C6)", "=BAJO(C1:C6)"], correct: 0 },
+        { p: "Edad del alumno más joven entre Lucas y Martina:", options: ["=MIN(D1:D6)", "=MIN(D3; D6)", "=MIN(Lucas; Martina)"], correct: 1 },
+        { p: "Mínimo entre Goles de Mateo y el número 10:", options: ["=MIN(B1:10)", "=MIN(B1; 10)", "=MIN(B1, 10)"], correct: 1 },
+        { p: "Mínimo de goles entre Valentina y Sofía:", options: ["=MIN(B2; B4)", "=MIN(B2:B4)", "=MIN(Valentina; Sofía)"], correct: 0 },
+        { p: "Mínimo entre todos los goles y todas las faltas:", options: ["=MIN(B1:B6; C1:C6)", "=MIN(B1-C6)", "=MINIMO(B1:C6)"], correct: 0 }
+    ];
+
+    const q3 = [
+        { p: "Mínimo de goles (columna B).", ans: ["=min(b1:b6)", "min(b1:b6)"] },
+        { p: "Menor cantidad de faltas de los primeros 3 alumnos.", ans: ["=min(c1:c3)", "min(c1:c3)"] },
+        { p: "Edad mínima entre Mateo (D1) y Lucas (D3).", ans: ["=min(d1;d3)", "min(d1;d3)"] },
+        { p: "Mínimo entre la suma de goles de Mateo y Valentina (B1+B2) y el número 15.", ans: ["=min(suma(b1:b2);15)", "min(suma(b1:b2);15)", "=min(b1+b2;15)", "min(b1+b2;15)"] },
+        { p: "Mínimo entre el Promedio de goles y el mínimo de faltas.", ans: ["=min(promedio(b1:b6);min(c1:c6))", "min(promedio(b1:b6);min(c1:c6))"] }
+    ];
+
+    function startApp() {
+        document.getElementById('alumno-display').innerText = state.name;
+        document.getElementById('lvl-display').innerText = state.currentLvl;
+        injectTables();
+        buildN1(); buildN2(); buildN3();
+    }
+
+    function injectTables() {
+        const temp = document.getElementById('table-template');
+        ['theory', 'n1', 'n2', 'n3'].forEach(id => {
+            const target = document.getElementById(`${id}-table`);
+            if(target) {
+                target.innerHTML = ''; 
+                target.appendChild(temp.content.cloneNode(true));
+            }
+        });
+    }
+
+    function buildN1() {
+        const container = document.getElementById('quiz1-container');
+        container.innerHTML = ''; 
+        q1.forEach((q, i) => {
+            const card = document.createElement('div');
+            card.className = `question-card n1-q-${i} ${i === 0 ? 'active' : ''}`;
+            const isLast = i === q1.length - 1;
+            card.innerHTML = `
+                <div class="card">
+                    <div class="pill level" style="margin-bottom:10px">Pregunta ${i+1}/5</div>
+                    <div class="formula-display"><span class="f-name">MIN</span>(<span class="f-range">${q.f.match(/\((.*)\)/)[1]}</span>)</div>
+                    <div class="options-grid">${q.options.map((opt, oi) => `<button class="option-btn" onclick="checkN1(${i}, ${oi}, this)"><div class="circle">${String.fromCharCode(65+oi)}</div>${opt}</button>`).join('')}</div>
+                    <div id="fb-n1-${i}" class="feedback-msg"></div>
+                    <button class="btn-next" id="next-n1-${i}" onclick="nextN1(${i})">${isLast ? '¡Misión cumplida! Ir al Nivel 2 →' : 'Siguiente pregunta →'}</button>
+                </div>`;
+            container.appendChild(card);
+        });
+    }
+
+    function checkN1(qi, oi, btn) {
+        if (state.answered.n1.includes(qi)) return;
+        state.answered.n1.push(qi);
+        const correct = q1[qi].correct === oi;
+        btn.classList.add(correct ? 'correct' : 'wrong');
+        btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.classList.add('disabled'));
+        if (correct) { state.ptsN1 += 10; addPoints(10, btn); }
+        else { document.getElementById(`fb-n1-${qi}`).innerHTML = `<span style="color:var(--red)">❌ Incorrecto.</span>`; }
+        document.getElementById(`next-n1-${qi}`).style.display = 'block';
+    }
+
+    function nextN1(qi) {
+        document.querySelector(`.n1-q-${qi}`).classList.remove('active');
+        if (qi < q1.length - 1) {
+            document.querySelector(`.n1-q-${qi+1}`).classList.add('active');
+        } else {
+            unlockLevel(2);
+        }
+    }
+
+    function buildN2() {
+        const container = document.getElementById('quiz2-container');
+        container.innerHTML = ''; 
+        q2.forEach((q, i) => {
+            const card = document.createElement('div');
+            card.className = `question-card n2-q-${i} ${i === 0 ? 'active' : ''}`;
+            const isLast = i === q2.length - 1;
+            card.innerHTML = `
+                <div class="card">
+                    <div class="pill level" style="margin-bottom:10px; border-color:var(--yellow); color:var(--yellow)">Pregunta ${i+1}/5</div>
+                    <p><strong>${q.p}</strong></p>
+                    <div class="options-grid">${q.options.map((opt, oi) => `<button class="option-btn" onclick="checkN2(${i}, ${oi}, this)"><div class="circle">${String.fromCharCode(65+oi)}</div><code>${opt}</code></button>`).join('')}</div>
+                    <div id="fb-n2-${i}" class="feedback-msg"></div>
+                    <button class="btn-next" id="next-n2-${i}" onclick="nextN2(${i})">${isLast ? '¡Misión cumplida! Ir al Nivel 3 →' : 'Siguiente pregunta →'}</button>
+                </div>`;
+            container.appendChild(card);
+        });
+    }
+
+    function checkN2(qi, oi, btn) {
+        if (state.answered.n2.includes(qi)) return;
+        state.answered.n2.push(qi);
+        const correct = q2[qi].correct === oi;
+        btn.classList.add(correct ? 'correct' : 'wrong');
+        btn.parentElement.querySelectorAll('.option-btn').forEach(b => b.classList.add('disabled'));
+        if (correct) { state.ptsN2 += 10; addPoints(10, btn); }
+        else { document.getElementById(`fb-n2-${qi}`).innerHTML = `<span style="color:var(--red)">❌ Respuesta equivocada.</span>`; }
+        document.getElementById(`next-n2-${qi}`).style.display = 'block';
+    }
+
+    function nextN2(qi) {
+        document.querySelector(`.n2-q-${qi}`).classList.remove('active');
+        if (qi < q2.length - 1) {
+            document.querySelector(`.n2-q-${qi+1}`).classList.add('active');
+        } else {
+            unlockLevel(3);
+        }
+    }
+
+    function buildN3() {
+        const container = document.getElementById('quiz3-container');
+        container.innerHTML = ''; 
+        q3.forEach((q, i) => {
+            const card = document.createElement('div');
+            card.className = "card";
+            card.innerHTML = `
+                <p><strong>${i+1}. ${q.p}</strong></p>
+                <input type="text" class="formula-input" id="in-n3-${i}" placeholder="Ingresa la fórmula...">
+                <button class="btn-next" id="btn-n3-${i}" style="display:block; margin-top:10px" onclick="checkN3(${i})">Verificar</button>
+                <div id="fb-n3-${i}" class="feedback-msg"></div>`;
+            container.appendChild(card);
+        });
+    }
+
+    function checkN3(qi) {
+        if (state.answered.n3.includes(qi)) return;
+        const input = document.getElementById(`in-n3-${qi}`);
+        const val = input.value.toLowerCase().trim().replace(/\s/g, '');
+        if (!val) return;
+        state.answered.n3.push(qi);
+        input.disabled = true;
+        document.getElementById(`btn-n3-${qi}`).style.display = 'none';
+        if (q3[qi].ans.includes(val)) {
+            state.ptsN3 += 20;
+            addPoints(20, input);
+            document.getElementById(`fb-n3-${qi}`).innerHTML = `<span style="color:var(--green)">✅ ¡Correcto!</span>`;
+            input.style.borderColor = "var(--green)";
+        } else {
+            document.getElementById(`fb-n3-${qi}`).innerHTML = `<span style="color:var(--red)">❌ Incorrecto.</span>`;
+            input.style.borderColor = "var(--red)";
+        }
+    }
+
+    function unlockLevel(n) {
+        const nextId = `n${n}`;
+        const btn = document.getElementById(`tab-${nextId}`);
+        if(btn) btn.classList.remove('locked');
+        state.currentLvl = n;
+        document.getElementById('lvl-display').innerText = state.currentLvl;
+        showTab(nextId);
+        confetti();
+    }
+
+    function showTab(id) {
+        const btn = document.querySelector(`[data-tab="${id}"]`);
+        if (btn && btn.classList.contains('locked')) return;
+        
+        if (id.startsWith('n')) {
+            state.currentLvl = parseInt(id.replace('n', ''));
+        } else if (id === 'theory') {
+            state.currentLvl = 0;
+        }
+        document.getElementById('lvl-display').innerText = state.currentLvl;
+
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        const section = document.getElementById(id);
+        if(section) section.classList.add('active');
+        if(btn) btn.classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    function addPoints(n, el) {
+        state.points += n;
+        document.getElementById('pts-display').innerText = state.points;
+        const r = el.getBoundingClientRect();
+        const a = document.createElement('div');
+        a.className = 'points-anim';
+        a.innerText = `+${n} ⭐`;
+        a.style.left = r.left + 'px'; a.style.top = r.top + 'px';
+        document.body.appendChild(a);
+        setTimeout(() => a.remove(), 1000);
+    }
+
+    function showCompletion() {
+        showTab('report');
+        const total = state.ptsN1 + state.ptsN2 + state.ptsN3;
+        document.getElementById('final-score').innerText = total;
+        document.getElementById('res-n1').innerText = state.ptsN1;
+        document.getElementById('res-n2').innerText = state.ptsN2;
+        document.getElementById('res-n3').innerText = state.ptsN3;
+        const msg = document.getElementById('approval-msg');
+        if (total >= 180) {
+            msg.innerHTML = `<span style="color:var(--green)">✅ ¡Misión Cumplida! Has aprobado la lección.</span>`;
+            confetti();
+        } else {
+            msg.innerHTML = `<span style="color:var(--red)">❌ No has alcanzado el 90% necesario (180 pts). ¡Vuelve a intentarlo!</span>`;
+        }
+    }
+
+    function confetti() {
+        for (let i = 0; i < 50; i++) {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random() * 100 + 'vw';
+            c.style.backgroundColor = ['#2ecc71', '#4a9eff', '#f1c40f', '#e74c3c'][Math.floor(Math.random()*4)];
+            document.body.appendChild(c);
+            c.animate([{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: `translateY(100vh) rotate(${Math.random()*360}deg)`, opacity: 0 }], { duration: 2000 + Math.random()*1000, easing: 'ease-out' }).onfinish = () => c.remove();
+        }
+    }
+    window.onload = startApp;
+</script>
+
+</body>
+</html>
