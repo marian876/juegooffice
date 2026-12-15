@@ -25,7 +25,7 @@ if (empty($_SESSION['modo_prueba']) && !courseLessonCanWork(db(), (int)($alumno[
     header('Location: index.php'); exit;
 }
 
-// Volver al tema de esta lección (el mapa o el Centro 3D abren ese tema)
+// Volver al tema de esta lección (el mapa clásico abre ese tema; la ciudad 3D retoma el edificio)
 $temaVolver = db()->prepare("SELECT u.tema_id FROM eq_unidades u WHERE u.id=? LIMIT 1");
 $temaVolver->execute([(int)($leccion['unidad_id'] ?? 0)]);
 $temaVolverId = (int)$temaVolver->fetchColumn();

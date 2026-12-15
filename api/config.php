@@ -535,7 +535,7 @@ function ensureRankingIndexes(PDO $pdo): void
 // Las funciones ensure*() agregan columnas/tablas que faltan. Antes corrían en cada visita
 // (decenas de SHOW COLUMNS por página). Ahora corren una sola vez y se deja un archivo marcador;
 // para forzar otra revisión, subí EQ_SCHEMA_VERSION o borrá el marcador.
-const EQ_SCHEMA_VERSION = 3;
+const EQ_SCHEMA_VERSION = 4;
 
 function eq_schema_marker_file(): string
 {
@@ -564,6 +564,7 @@ function ensureSchema(PDO $pdo): void
   ensureCapturaPoliticas($pdo);
   ensureLoginIntentosTable($pdo);
   ensureEmailVerificacionColumns($pdo);
+  ensurePresenciaTable($pdo);
   eq_schema_ready(true);
   @file_put_contents(eq_schema_marker_file(), date('c'));
 }
@@ -1056,6 +1057,29 @@ function ensureLoginIntentosTable(PDO $pdo): void
         KEY idx_login_ip_fecha (ip, fecha)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+  } catch (Throwable $e) {
+  }
+}
+
+// Dónde está cada alumno en la Ciudad 3D (una fila por alumno, se pisa en cada latido).
+function ensurePresenciaTable(PDO $pdo): void
+{
+  if (eq_schema_ready())
+    return;
+  try {
+    $pdo->exec("
+            CREATE TABLE IF NOT EXISTS eq_presencia (
+                alumno_id INT NOT NULL,
+                curso_id INT NOT NULL,
+                zona VARCHAR(24) NOT NULL,
+                x FLOAT NOT NULL DEFAULT 0,
+                z FLOAT NOT NULL DEFAULT 0,
+                yaw FLOAT NOT NULL DEFAULT 0,
+                actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (alumno_id),
+                KEY idx_presencia_curso (curso_id, zona, actualizado)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
   } catch (Throwable $e) {
   }
 }

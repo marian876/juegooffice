@@ -93,30 +93,44 @@ Microsoft 365 en español; si en el colegio usan otra versión, revisá los
 nombres (por ejemplo, en Excel 2016/2019 la cinta se llama «Diseño de página»).
 
 ============================================================
-CENTRO DE INFORMÁTICA 3D
+CIUDAD DE LA INFORMÁTICA 3D (pantalla principal del alumno)
 ============================================================
-En el inicio del alumno hay una pestaña «🏢 Centro 3D», al lado de «Mapa».
-Es el mismo mapa de lecciones, pero recorrido en primera persona:
-  - Cada unidad del tema es una sala, con servidores, ventanales y su cartel.
-  - Cada lección es una computadora. Pantalla azul con rombo naranja:
+Al entrar, el alumno aparece en una ciudad en 3D y la recorre en primera persona:
+  - Cada módulo (tema) del curso es un edificio sobre la avenida, con su cartel,
+    su barra de progreso y la cantidad de compañeros que hay adentro. El rombo
+    naranja flotante marca los edificios con actividades pendientes; la puerta
+    gris con candado, los módulos que todavía no se abrieron para el curso.
+  - Adentro de cada edificio hay un centro de informática: cada unidad es una
+    sala y cada lección una computadora. Pantalla azul con rombo naranja:
     disponible. Verde con estrellas: completa. Gris con candado: bloqueada.
-  - Las salas bloqueadas tienen una barrera roja que no deja pasar.
-  - Bit, el robot guía, acompaña al alumno. Con «Pista» (tecla H) marca
-    el camino con luces naranjas hasta la próxima actividad.
-  - Arriba se ve el objetivo con una flecha; arriba a la derecha, el minimapa.
-Controles: W A S D o flechas para caminar, mouse para mirar, E para usar,
-Shift para correr. En celular y tablet: joystick a la izquierda, deslizar a
-la derecha para mirar y botón «Usar».
-Los bloqueos salen del mismo cálculo que el mapa clásico (index.php), así que
-siempre coinciden. Al terminar una lección, «Volver al mapa» regresa al tema
-de esa lección y el alumno reaparece frente a la misma computadora. La página
-recuerda la última vista elegida (centro o mapa).
-Si el equipo va lento (menos de 24 cuadros por segundo), el centro apaga las
-sombras solo y lo recuerda en ese navegador. Sin WebGL, la pestaña no aparece
-y queda el mapa clásico.
-Archivos: assets/js/centro3d.js y la librería three.js r185 (licencia MIT) en
-assets/vendor/three/. Se sirven desde el propio sitio: no hace falta tocar la
-política de seguridad (CSP) ni usar un CDN.
+    Las salas bloqueadas tienen una barrera roja que no deja pasar. La puerta
+    verde de la recepción vuelve a la ciudad.
+  - Compañeros en vivo: se ven los demás alumnos del mismo curso que están en
+    la misma zona (la ciudad o el mismo edificio), con su avatar. Arriba de
+    cada uno NO aparece el nombre: aparece su marcador (✅ actividades hechas
+    y ⭐ puntos). Arriba a la izquierda está el marcador propio.
+  - Bit, el robot guía, acompaña al alumno. Con «Pista» (tecla H) marca el
+    camino con luces naranjas hasta el próximo edificio o computadora.
+  - Arriba se ve el objetivo con una flecha; arriba a la derecha, el minimapa
+    (los puntos violetas son compañeros).
+Controles: W A S D o flechas para caminar, mouse para mirar, E para usar o
+entrar, Shift para correr. En celular y tablet: joystick a la izquierda,
+deslizar a la derecha para mirar y botón «Usar».
+Los bloqueos salen del mismo cálculo que el mapa clásico (api/mundo.php), así
+que siempre coinciden. Al terminar una lección, el alumno vuelve al mismo
+edificio, frente a la misma computadora.
+Cómo funciona la presencia: mientras la ciudad está a la vista, el navegador
+avisa su posición cada 2,5 s (api/presencia.php, tabla eq_presencia, se crea
+sola). Un alumno deja de verse a los 12 s de cerrar la pestaña. Se identifica
+con una clave anónima: nunca se envía el nombre ni el correo. El modo prueba y
+los administradores no aparecen ante los alumnos.
+Si el equipo va lento (menos de 24 cuadros por segundo), la ciudad apaga las
+sombras sola y lo recuerda en ese navegador. Sin WebGL se muestra el mapa
+clásico con el selector de temas, como antes.
+Archivos: assets/js/ciudad3d.js, api/mundo.php, api/presencia.php y la
+librería three.js r185 (licencia MIT) en assets/vendor/three/. Se sirven desde
+el propio sitio: no hace falta tocar la política de seguridad (CSP) ni usar
+un CDN.
 
 ============================================================
 CÓMO AGREGAR NUEVAS LECCIONES

@@ -186,3 +186,16 @@ CREATE TABLE IF NOT EXISTS eq_captura_intentos (
   KEY idx_captura_fecha (fecha),
   KEY idx_captura_leccion (leccion_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Posición de cada alumno en la Ciudad 3D (una fila por alumno).
+CREATE TABLE IF NOT EXISTS eq_presencia (
+  alumno_id INT NOT NULL,
+  curso_id INT NOT NULL,
+  zona VARCHAR(24) NOT NULL,
+  x FLOAT NOT NULL DEFAULT 0,
+  z FLOAT NOT NULL DEFAULT 0,
+  yaw FLOAT NOT NULL DEFAULT 0,
+  actualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (alumno_id),
+  KEY idx_presencia_curso (curso_id, zona, actualizado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

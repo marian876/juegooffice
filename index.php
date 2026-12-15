@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/api/config.php';
+require_once __DIR__ . '/api/mundo.php';
 requireLogin();
 $alumno = alumnoLogueado();
 $pdo    = db();
@@ -68,90 +69,16 @@ if (!$temaActivo && !empty($temasAlumno)) {
 }
 $temaActivoTrabajable = !empty($temaActivo) && (int)($temaActivo['curso_tema_activo'] ?? 1) === 1;
 
-// Unidades del tema activo
+// Unidades y lecciones del tema activo (mismas consultas que la Ciudad 3D: api/mundo.php)
 $unidades = [];
 try {
-    if ($temaActivoId) {
-        $uQ = $pdo->prepare("
-            SELECT u.*, COALESCE(cu.activa,1) AS curso_unidad_activa, COALESCE(cu.cerrada,0) AS curso_unidad_cerrada
-            FROM eq_unidades u
-            LEFT JOIN eq_curso_unidades cu ON cu.unidad_id=u.id AND cu.curso_id=?
-            WHERE u.activa=1 AND u.tema_id=? AND (
-              COALESCE(cu.activa,1)=1 OR EXISTS (
-                SELECT 1 FROM eq_progreso p
-                JOIN eq_lecciones l ON l.id=p.leccion_id
-                WHERE p.alumno_id=? AND l.unidad_id=u.id
-              )
-            )
-            ORDER BY u.orden
-        ");
-        $uQ->execute([$alumno['curso_id'] ?? 0, $temaActivoId, $alumno['id'] ?? 0]);
-        $unidades = $uQ->fetchAll();
-    } else {
-        $uQ = $pdo->prepare("
-            SELECT u.*, COALESCE(cu.activa,1) AS curso_unidad_activa, COALESCE(cu.cerrada,0) AS curso_unidad_cerrada
-            FROM eq_unidades u
-            LEFT JOIN eq_curso_unidades cu ON cu.unidad_id=u.id AND cu.curso_id=?
-            WHERE u.activa=1 AND (
-              COALESCE(cu.activa,1)=1 OR EXISTS (
-                SELECT 1 FROM eq_progreso p
-                JOIN eq_lecciones l ON l.id=p.leccion_id
-                WHERE p.alumno_id=? AND l.unidad_id=u.id
-              )
-            )
-            ORDER BY u.orden
-        ");
-        $uQ->execute([$alumno['curso_id'] ?? 0, $alumno['id'] ?? 0]);
-        $unidades = $uQ->fetchAll();
-    }
+    $unidades = mundo_unidades($pdo, $alumno, (int)$temaActivoId);
 } catch(Exception $e) {}
-
-// Lecciones con progreso filtradas por curso del alumno
-$stmt = $pdo->prepare("
-    SELECT l.*, l.obligatoria, l.pct_aprobacion,
-           LEAST(p.pts, l.xp_max) AS pts,
-           LEAST(p.xp_ganado, l.xp_max) AS xp_ganado,
-           p.completado, p.intentos
-    FROM eq_lecciones l
-    INNER JOIN eq_curso_lecciones cl ON cl.leccion_id=l.id AND cl.curso_id=? AND cl.activa=1
-    LEFT JOIN eq_progreso p ON p.leccion_id=l.id AND p.alumno_id=?
-    WHERE l.activa=1 AND (l.unidad_id IS NULL OR l.unidad_id IN (
-        SELECT u.id FROM eq_unidades u
-        LEFT JOIN eq_curso_unidades cu ON cu.unidad_id=u.id AND cu.curso_id=?
-        WHERE u.tema_id=? AND u.activa=1 AND (
-            COALESCE(cu.activa,1)=1 OR EXISTS (
-                SELECT 1 FROM eq_progreso pp
-                JOIN eq_lecciones ll ON ll.id=pp.leccion_id
-                WHERE pp.alumno_id=? AND ll.unidad_id=u.id
-            )
-        )
-    ))
-    ORDER BY l.unidad_id, l.orden
-");
-$stmt->execute([$alumno['curso_id'] ?? 0, $alumno['id'], $alumno['curso_id'] ?? 0, $temaActivoId ?: 0, $alumno['id'] ?? 0]);
-$todasLecciones = $stmt->fetchAll();
+$todasLecciones = mundo_lecciones($pdo, $alumno, (int)$temaActivoId);
 
 // Si no hay temas, cargar todas las lecciones
 if (empty($temasAlumno) && !$cursoTieneTemasConfigurados) {
-    $stmt2 = $pdo->prepare("
-        SELECT l.*, l.obligatoria, l.pct_aprobacion,
-               LEAST(p.pts, l.xp_max) AS pts,
-               LEAST(p.xp_ganado, l.xp_max) AS xp_ganado,
-               p.completado, p.intentos
-        FROM eq_lecciones l
-        INNER JOIN eq_curso_lecciones cl ON cl.leccion_id=l.id AND cl.curso_id=? AND cl.activa=1
-        LEFT JOIN eq_progreso p ON p.leccion_id=l.id AND p.alumno_id=?
-        WHERE l.activa=1 ORDER BY l.unidad_id, l.orden
-    ");
-    $stmt2->execute([$alumno['curso_id'] ?? 0, $alumno['id']]);
-    $todasLecciones = $stmt2->fetchAll();
-}
-
-// Agrupar por unidad
-$leccionesPorUnidad = [];
-foreach ($todasLecciones as $lec) {
-    $uid = $lec['unidad_id'] ?? 0;
-    $leccionesPorUnidad[$uid][] = $lec;
+    $todasLecciones = mundo_lecciones_todas($pdo, $alumno);
 }
 $lecciones = $todasLecciones;
 
@@ -283,6 +210,19 @@ if (empty($alumno['is_admin']) || $alumno['id'] > 0) {
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script>
+// Con WebGL y módulos, la pantalla principal es la Ciudad 3D; si no, el mapa clásico.
+(function () {
+  try {
+    var c = document.createElement('canvas');
+    var gl = window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'));
+    if (gl && 'noModule' in HTMLScriptElement.prototype) {
+      document.documentElement.classList.add('con-3d');
+      var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext();
+    }
+  } catch (e) {}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Excel Funciones — Mapa</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -597,8 +537,10 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 .c3d-ayuda{margin-top:10px;color:var(--muted);font-size:13px;text-align:center;line-height:1.8;}
 .c3d-ayuda kbd{display:inline-block;min-width:20px;padding:0 5px;margin:0 1px;border-radius:5px;border:1px solid var(--border);background:rgba(255,255,255,.07);font-family:inherit;font-size:12px;}
 .c3d-link{background:none;border:none;color:#4fc3f7;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;margin-left:6px;}
+html.con-3d .solo-2d{display:none!important;}
+html:not(.con-3d) .solo-3d{display:none!important;}
 .c3d-hud{position:absolute;inset:0;pointer-events:none;font-family:'Nunito',sans-serif;}
-.c3d-objetivo{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 220px);
+.c3d-objetivo{position:absolute;top:60px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 220px);
   background:rgba(255,255,255,.92);color:#263238;padding:8px 16px 8px 10px;border-radius:999px;font-weight:900;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.18);}
 .c3d-objetivo-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .c3d-flecha{width:28px;height:28px;flex:none;border-radius:50%;background:#ff9100;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;}
@@ -611,21 +553,17 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 .c3d-toast{position:absolute;left:16px;bottom:16px;max-width:min(380px,calc(100% - 32px));background:#263238;color:#fff;font-weight:800;font-size:14px;
   padding:12px 16px;border-radius:16px;opacity:0;transform:translateY(10px);transition:all .25s;box-shadow:0 10px 24px rgba(0,0,0,.3);}
 .c3d-toast.on{opacity:1;transform:none;}
+.c3d-lugar{position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:42%;}
+.c3d-lugar-txt{background:rgba(255,255,255,.92);color:#263238;font-weight:900;font-size:14px;padding:7px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.18);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.c3d-mislogros{background:rgba(38,50,56,.88);color:#fff;font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.85);}
+.c3d-clic{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:rgba(38,50,56,.85);color:#fff;font-weight:900;font-size:15px;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;}
+.c3d-clic.on{opacity:1;}
+.c3d-fundido{position:absolute;inset:0;background:#fffaf2;opacity:0;pointer-events:none;transition:opacity .28s;}
+.c3d-fundido.on{opacity:1;}
 .c3d-minimapa{position:absolute;top:12px;right:12px;width:130px;height:130px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.25));}
 .c3d-botones{position:absolute;top:150px;right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto;}
 .c3d-btn{border:none;border-radius:999px;background:rgba(255,255,255,.92);color:#263238;font:900 13px 'Nunito',sans-serif;padding:8px 14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2);}
 .c3d-btn:hover{background:#fff;}
-.c3d-portada{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,40,70,.35);backdrop-filter:blur(3px);padding:16px;}
-.c3d-portada.on{display:flex;}
-.c3d-tarjeta{background:#fffaf2;color:#263238;border-radius:26px;padding:26px 28px;max-width:440px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);}
-.c3d-tarjeta h2{font-size:26px;font-weight:900;margin:4px 0;}
-.c3d-tarjeta p{font-size:14px;font-weight:700;color:#546e7a;margin:8px 0;line-height:1.45;}
-.c3d-tarjeta .c3d-tarjeta-tema{color:#00897b;font-weight:900;font-size:15px;}
-.c3d-tarjeta .c3d-tarjeta-ctrl{font-size:12px;background:#eef6ff;border-radius:12px;padding:8px 10px;color:#37474f;}
-.c3d-tarjeta-ico{font-size:46px;}
-.c3d-entrar{margin-top:10px;border:none;border-radius:999px;padding:12px 34px;font:900 17px 'Nunito',sans-serif;color:#fff;cursor:pointer;
-  background:linear-gradient(135deg,#ff9100,#ff5e62);box-shadow:0 8px 0 #c2410c,0 14px 24px rgba(255,94,98,.35);transition:transform .1s;}
-.c3d-entrar:active{transform:translateY(4px);box-shadow:0 4px 0 #c2410c;}
 .c3d-joy{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.25);border:3px solid rgba(255,255,255,.7);display:none;pointer-events:none;}
 .c3d-joy.on{display:block;}
 .c3d-perilla{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.9);}
@@ -639,7 +577,9 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
   .centro3d{height:calc(100vh - 210px);min-height:380px;border-radius:16px;}
   .c3d-minimapa{width:92px;height:92px;}
   .c3d-botones{top:110px;}
-  .c3d-objetivo{left:12px;transform:none;max-width:calc(100% - 120px);font-size:12px;}
+  .c3d-objetivo{top:92px;left:12px;transform:none;max-width:calc(100% - 120px);font-size:12px;}
+  .c3d-lugar{max-width:calc(100% - 120px);}
+  .c3d-lugar-txt{font-size:12px;}
 }
 </style>
 <?= gameProtectionAssets() ?>
@@ -689,8 +629,8 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 <div class="top-workspace">
   <div class="top-workspace-row">
     <?php if(count($temasAlumno) >= 1): ?>
-    <!-- SELECTOR DE TEMAS -->
-    <div class="topic-strip" aria-label="Temas disponibles">
+    <!-- SELECTOR DE TEMAS (solo sin 3D: en la ciudad cada módulo es un edificio) -->
+    <div class="topic-strip solo-2d" aria-label="Temas disponibles">
     <?php foreach($temasAlumno as $t):
       $isActiveT = $t['id'] == $temaActivoId;
       $lecsDeT = array_filter($todasLecciones, fn($l) => in_array($l['unidad_id']??-1,
@@ -713,8 +653,8 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 
     <!-- NAV TABS -->
     <div class="nav-tabs" role="tablist" aria-label="Secciones principales">
-      <button id="tab-centro" type="button" class="ntab" role="tab" aria-controls="panel-centro" aria-selected="false" onclick="showPanel('centro', this)">🏢 Centro 3D</button>
-      <button id="tab-mapa" type="button" class="ntab active" role="tab" aria-controls="panel-mapa" aria-selected="true" onclick="showPanel('mapa', this)">🗺️ Mapa</button>
+      <button id="tab-centro" type="button" class="ntab active solo-3d" role="tab" aria-controls="panel-centro" aria-selected="true" onclick="showPanel('centro', this)">🏙️ Ciudad</button>
+      <button id="tab-mapa" type="button" class="ntab solo-2d" role="tab" aria-controls="panel-mapa" aria-selected="false" onclick="showPanel('mapa', this)">🗺️ Mapa</button>
       <button id="tab-ranking" type="button" class="ntab" role="tab" aria-controls="panel-ranking" aria-selected="false" onclick="showPanel('ranking', this)">🏆 Ranking</button>
       <button id="tab-logros" type="button" class="ntab" role="tab" aria-controls="panel-logros" aria-selected="false" onclick="showPanel('logros', this)">🎖️ Logros</button>
     </div>
@@ -734,7 +674,7 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 </div>
 
 <!-- PANEL: MAPA -->
-<div class="panel active" id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa">
+<div class="panel" id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa">
   <div class="map-path">
     <svg class="mission-route-svg" id="mission-route-svg" aria-hidden="true">
       <defs>
@@ -750,70 +690,26 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
     <div class="mission-avatar idle" id="mission-avatar" aria-hidden="true"><span><?= $av ?></span></div>
     <?php
     $modoPrueba = $_SESSION['modo_prueba'] ?? false;
-
-    function unidadCompleta(array $lecs): bool {
-        if (empty($lecs)) return false;
-        foreach ($lecs as $l) {
-            if (!($l['obligatoria'] ?? 1)) continue; // optativas no cuentan
-            $pct    = ($l['xp_max'] > 0) ? (($l['pts'] ?? 0) / $l['xp_max']) : 0;
-            $pctMin = ($l['pct_aprobacion'] ?? 90) / 100;
-            if (!($l['completado'] ?? false) || $pct < $pctMin) return false;
-        }
-        return true;
-    }
-    function unidadCerradaCurso(array $unidad): bool {
-        return !empty($unidad['curso_unidad_cerrada']);
-    }
-    function unidadActivaCurso(array $unidad): bool {
-        return (int)($unidad['curso_unidad_activa'] ?? 1) === 1;
-    }
-
+    // Estados calculados en api/mundo.php (los mismos que usa la Ciudad 3D)
+    $calcMapa = mundo_calcular($unidades, $todasLecciones, $temaActivoTrabajable, (bool)$modoPrueba);
     $nodosRenderizados = 0;
-    // Datos para el Centro 3D: mismo cálculo de bloqueos que el mapa.
-    $mundo3d = [];
     $unidadActivaInicialAsignada = false;
-    $unidadAnteriorRenderizada = null;
-    $lecsUnidadAnterior = [];
 
-    // Si hay unidades, mostrar por unidad
-    if (!empty($unidades)) {
-        foreach ($unidades as $unidad):
-            $lecsU = $leccionesPorUnidad[$unidad['id']] ?? [];
-            if (empty($lecsU)) continue;
-
-            // Desbloqueo secuencial
-            if ($modoPrueba) {
-                $uDesbloq = true;
-            } elseif (!$temaActivoTrabajable) {
-                $uDesbloq = false;
-            } else {
-                if ($unidadAnteriorRenderizada === null) {
-                    $uDesbloq = true;
-                } else {
-                    $uDesbloq = unidadCompleta($lecsUnidadAnterior) || unidadCerradaCurso($unidadAnteriorRenderizada);
-                }
-            }
-            $uCompleta   = unidadCompleta($lecsU);
-            $uActivaCurso = unidadActivaCurso($unidad);
-            $uCerrada    = unidadCerradaCurso($unidad);
-            $totalLecs   = count($lecsU);
-            $completadas = count(array_filter($lecsU, fn($l) => ($l['completado']??false) && (($l['pts']??0)/max($l['xp_max'],1))>=0.9));
+    if (!$calcMapa['plano']) {
+        foreach ($calcMapa['unidades'] as $cu):
+            $unidad       = $cu['unidad'];
+            $uDesbloq     = $cu['desbloqueada'];
+            $uCompleta    = $cu['completa'];
+            $uActivaCurso = $cu['activa'];
+            $uCerrada     = $cu['cerrada'];
+            $totalLecs    = count($cu['lecciones']);
+            $completadas  = $cu['completadas'];
             $unitDomId = 'unit-lessons-' . (int)$unidad['id'];
-            if (!$uActivaCurso) {
-                $uDesbloq = false;
-            }
             $unitActiveDefault = $uActivaCurso && $uDesbloq && !$uCompleta && !$uCerrada && !$unidadActivaInicialAsignada;
             if ($unitActiveDefault) {
                 $unidadActivaInicialAsignada = true;
             }
             $unitCollapsed = !$unitActiveDefault;
-            $mundoUnidad = [
-                'id' => (int)$unidad['id'],
-                'titulo' => (string)$unidad['titulo'],
-                'icono' => (string)($unidad['icono'] ?? '📦'),
-                'estado' => !$uActivaCurso ? 'inactiva' : (!$uDesbloq ? 'bloqueada' : ($uCompleta ? 'completa' : ($uCerrada ? 'cerrada' : 'activa'))),
-                'lecciones' => [],
-            ];
 
             // Separador de unidad
             if ($nodosRenderizados > 0): ?>
@@ -848,34 +744,15 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
             </div>
 
             <div class="unit-lessons <?= $unitCollapsed ? 'collapsed' : '' ?>" id="<?= $unitDomId ?>">
-            <?php foreach ($lecsU as $j => $lec):
-              $pts   = intval($lec['pts'] ?? 0);
-              $xpMax = intval($lec['xp_max']);
-              $pct   = $xpMax > 0 ? ($pts / $xpMax) : 0;
-              $completado = ($lec['completado'] ?? false) && $pct >= 0.9;
-              $stars = $completado ? ($pct >= .95 ? 3 : ($pct >= .92 ? 2 : 1)) : 0;
-
-              if ($modoPrueba) {
-                  $locked = false;
-              } else {
-                  if (!$uActivaCurso || !$uDesbloq || !$temaActivoTrabajable || ($uCerrada && !$completado)) { $locked = true; }
-                  elseif ($j === 0) { $locked = false; }
-                  else {
-                      // Solo bloquea si la lección anterior es obligatoria y no está completada
-                      $prevObl = ($lecsU[$j-1]['obligatoria'] ?? 1);
-                      $prevPct = ($lecsU[$j-1]['xp_max']>0) ? (($lecsU[$j-1]['pts']??0)/$lecsU[$j-1]['xp_max']) : 0;
-                      $prevPctMin = ($lecsU[$j-1]['pct_aprobacion'] ?? 90) / 100;
-                      $locked = $prevObl && (!($lecsU[$j-1]['completado']??false) || $prevPct < $prevPctMin);
-                  }
-              }
-
+            <?php foreach ($cu['lecciones'] as $j => $item):
+              $lec    = $item['lec'];
+              $pts    = $item['pts'];
+              $xpMax  = $item['xp'];
+              $stars  = $item['estrellas'];
+              $locked = $item['bloqueada'];
+              $completado = $item['completado'];
               $nodeClass  = $locked ? 'locked' : ($completado ? 'done' : 'active-node');
               $statusIcon = $locked ? '🔒' : ($completado ? '✅' : '▶');
-              $mundoUnidad['lecciones'][] = [
-                  'id' => (int)$lec['id'], 'titulo' => (string)$lec['titulo'], 'icono' => (string)$lec['icono'],
-                  'color' => (string)$lec['color'], 'xp' => $xpMax, 'pts' => $pts, 'estrellas' => $stars,
-                  'estado' => $locked ? 'bloqueada' : ($completado ? 'completa' : 'disponible'),
-              ];
               $missionNumber = sprintf('%02d', $nodosRenderizados + 1);
               $routeClass = ($nodosRenderizados % 2 === 0) ? 'route-left' : 'route-right';
             ?>
@@ -916,44 +793,23 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
             <?php $nodosRenderizados++; endforeach; ?>
             </div>
             <?php
-            $mundo3d[] = $mundoUnidad;
-            $unidadAnteriorRenderizada = $unidad;
-            $lecsUnidadAnterior = $lecsU;
             endforeach;
 
     } else {
         // Sin unidades: mostrar todas las lecciones en orden
-        foreach ($todasLecciones as $i => $lec):
-          $pts   = intval($lec['pts'] ?? 0);
-          $xpMax = intval($lec['xp_max']);
-          $pct   = $xpMax > 0 ? ($pts / $xpMax) : 0;
-          $completado = ($lec['completado'] ?? false) && $pct >= 0.9;
-          $stars = $completado ? ($pct >= .95 ? 3 : ($pct >= .92 ? 2 : 1)) : 0;
-          if ($modoPrueba) {
-              $locked = false;
-          } else {
-              if ($i === 0) {
-                  $locked = false;
-              } else {
-                  $prevObl    = ($todasLecciones[$i-1]['obligatoria'] ?? 1);
-                  $prevPct    = max($todasLecciones[$i-1]['xp_max'],1) > 0
-                                ? (($todasLecciones[$i-1]['pts']??0) / max($todasLecciones[$i-1]['xp_max'],1))
-                                : 0;
-                  $prevPctMin = ($todasLecciones[$i-1]['pct_aprobacion'] ?? 90) / 100;
-                  $locked     = $prevObl && (!($todasLecciones[$i-1]['completado']??false) || $prevPct < $prevPctMin);
-              }
-          }
+        $itemsPlano = $calcMapa['unidades'][0]['lecciones'] ?? [];
+        foreach ($itemsPlano as $i => $item):
+          $lec    = $item['lec'];
+          $pts    = $item['pts'];
+          $xpMax  = $item['xp'];
+          $stars  = $item['estrellas'];
+          $locked = $item['bloqueada'];
+          $completado = $item['completado'];
           $nodeClass = $locked ? 'locked' : ($completado ? 'done' : 'active-node');
           $statusIcon = $locked ? '🔒' : ($completado ? '✅' : '▶');
-          if (!$mundo3d) { $mundo3d[] = ['id' => 0, 'titulo' => 'Lecciones', 'icono' => '📚', 'estado' => 'activa', 'lecciones' => []]; }
-          $mundo3d[0]['lecciones'][] = [
-              'id' => (int)$lec['id'], 'titulo' => (string)$lec['titulo'], 'icono' => (string)$lec['icono'],
-              'color' => (string)$lec['color'], 'xp' => $xpMax, 'pts' => $pts, 'estrellas' => $stars,
-              'estado' => $locked ? 'bloqueada' : ($completado ? 'completa' : 'disponible'),
-          ];
           $missionNumber = sprintf('%02d', $i + 1);
           $routeClass = ($i % 2 === 0) ? 'route-left' : 'route-right';
-          if ($i > 0): ?><div class="map-connector <?= ($todasLecciones[$i-1]['completado']??false) ? 'done' : '' ?>"></div><?php endif; ?>
+          if ($i > 0): ?><div class="map-connector <?= ($itemsPlano[$i-1]['lec']['completado']??false) ? 'done' : '' ?>"></div><?php endif; ?>
           <div class="map-node-wrap <?= $routeClass ?>">
             <div class="map-node <?= $nodeClass ?>" style="--node-color:<?= htmlspecialchars($lec['color']) ?>;"
               <?php if(!$locked): ?>
@@ -987,19 +843,26 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
   </div>
 </div>
 
-<!-- PANEL: CENTRO 3D (se arma con assets/js/centro3d.js) -->
-<div class="panel" id="panel-centro" role="tabpanel" aria-labelledby="tab-centro">
+<!-- PANEL: CIUDAD 3D (se arma con assets/js/ciudad3d.js) -->
+<div class="panel active" id="panel-centro" role="tabpanel" aria-labelledby="tab-centro">
   <div id="centro3d" class="centro3d" tabindex="-1">
-    <div class="c3d-cargando" id="c3d-cargando">🏗️ Armando el centro de informática…</div>
+    <div class="c3d-cargando" id="c3d-cargando">🏗️ Armando la ciudad…</div>
   </div>
-  <p class="c3d-ayuda">Caminá con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o las flechas, mirá con el mouse y usá las computadoras con <kbd>E</kbd>. En el celular: joystick a la izquierda, deslizá a la derecha para mirar.
-    <button type="button" class="c3d-link" onclick="showPanel('mapa', document.getElementById('tab-mapa'))">Ver el mapa clásico</button></p>
+  <p class="c3d-ayuda">Caminá con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o las flechas, mirá con el mouse, entrá a los edificios y usá las computadoras con <kbd>E</kbd>. <kbd>Shift</kbd> corre y <kbd>H</kbd> pide una pista. En el celular: joystick a la izquierda y deslizá a la derecha para mirar.</p>
 </div>
+<?php
+$hechasQ = $pdo->prepare("SELECT COUNT(*) FROM eq_progreso WHERE alumno_id=? AND completado=1");
+$hechasQ->execute([(int)($alumno['id'] ?? 0)]);
+?>
 <script type="application/json" id="centro3d-datos"><?= json_encode([
-    'tema' => $temaActivo ? ['id' => (int)$temaActivo['id'], 'titulo' => (string)$temaActivo['titulo'], 'icono' => (string)($temaActivo['icono'] ?? '📘')] : null,
-    'alumno' => ['nombre' => (string)(preg_split('/\s+/', trim((string)($alumno['nombre'] ?? '')))[0] ?? '')],
+    'temas' => mundo_ciudad($pdo, $alumno, $temasAlumno, $cursoTieneTemasConfigurados, (bool)$modoPrueba),
+    'alumno' => [
+        'nombre' => (string)(preg_split('/\s+/', trim((string)($alumno['nombre'] ?? '')))[0] ?? ''),
+        'hechas' => (int)$hechasQ->fetchColumn(),
+        'xp' => (int)($alumno['xp'] ?? 0),
+    ],
+    'csrf' => csrf_token(),
     'modoPrueba' => (bool)$modoPrueba,
-    'unidades' => $mundo3d,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 
 <!-- PANEL: RANKING -->
@@ -1525,7 +1388,6 @@ function showPanel(id, el) {
   }
   if (id === 'ranking') setTimeout(() => loadRanking(rankingActual), 50);
   if (id === 'mapa') requestAnimationFrame(drawMissionRoute);
-  if (id === 'centro' || id === 'mapa') { try { localStorage.setItem('eq_vista', id); } catch (e) {} }
   document.dispatchEvent(new CustomEvent('eq:panel', { detail: id }));
 }
 
@@ -1640,22 +1502,19 @@ setTimeout(() => {
   const bar = document.querySelector('.xp-bar-fill');
   if (bar) bar.style.width = '<?= $pctNivel ?>%';
 }, 200);
-// Recordar la última vista (mapa clásico o centro 3D)
-try { if (localStorage.getItem('eq_vista') === 'centro') showPanel('centro', document.getElementById('tab-centro')); } catch (e) {}
 </script>
 <script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js","three/addons/":"./assets/vendor/three/"}}</script>
 <script>
-// Si el navegador no tiene WebGL, se queda con el mapa clásico.
+// Sin WebGL (o si la ciudad falla al arrancar) se usa el mapa clásico.
 (function () {
-  var ok = false;
-  try { var c = document.createElement('canvas'); ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) {}
-  if (!ok || !('noModule' in HTMLScriptElement.prototype)) {
-    var t = document.getElementById('tab-centro'); if (t) t.style.display = 'none';
-    var p = document.getElementById('panel-centro');
-    if (p && p.classList.contains('active')) showPanel('mapa', document.getElementById('tab-mapa'));
-    return;
+  function usarMapa() {
+    document.documentElement.classList.remove('con-3d');
+    showPanel('mapa', document.getElementById('tab-mapa'));
   }
-  var s = document.createElement('script'); s.type = 'module'; s.src = 'assets/js/centro3d.js?v=<?= @filemtime(__DIR__ . '/assets/js/centro3d.js') ?>';
+  document.addEventListener('eq:sin3d', usarMapa);
+  if (!document.documentElement.classList.contains('con-3d')) { usarMapa(); return; }
+  var s = document.createElement('script'); s.type = 'module'; s.src = 'assets/js/ciudad3d.js?v=<?= @filemtime(__DIR__ . '/assets/js/ciudad3d.js') ?>';
+  s.onerror = usarMapa;
   document.body.appendChild(s);
 })();
 </script>
