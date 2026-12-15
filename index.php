@@ -586,6 +586,61 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
   .node-icon{width:46px;height:46px;}
   .node-status{width:34px;height:34px;}
 }
+/* ── CENTRO 3D ─────────────────────────────── */
+#panel-centro{max-width:1280px;padding:14px 14px 60px;}
+.centro3d{position:relative;width:100%;height:min(74vh,720px);min-height:420px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(180deg,#cfeaff,#fff3d6);box-shadow:0 18px 50px rgba(0,0,0,.35);outline:none;
+  touch-action:none;user-select:none;-webkit-user-select:none;}
+.centro3d:fullscreen{border-radius:0;height:100%;}
+.c3d-canvas{display:block;width:100%;height:100%;}
+.c3d-cargando{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#37474f;font-size:18px;padding:20px;text-align:center;}
+.c3d-ayuda{margin-top:10px;color:var(--muted);font-size:13px;text-align:center;line-height:1.8;}
+.c3d-ayuda kbd{display:inline-block;min-width:20px;padding:0 5px;margin:0 1px;border-radius:5px;border:1px solid var(--border);background:rgba(255,255,255,.07);font-family:inherit;font-size:12px;}
+.c3d-link{background:none;border:none;color:#4fc3f7;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;margin-left:6px;}
+.c3d-hud{position:absolute;inset:0;pointer-events:none;font-family:'Nunito',sans-serif;}
+.c3d-objetivo{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 220px);
+  background:rgba(255,255,255,.92);color:#263238;padding:8px 16px 8px 10px;border-radius:999px;font-weight:900;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.18);}
+.c3d-objetivo-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.c3d-flecha{width:28px;height:28px;flex:none;border-radius:50%;background:#ff9100;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.c3d-mira{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35);}
+.c3d-aviso{position:absolute;left:50%;bottom:26px;transform:translate(-50%,12px);opacity:0;transition:all .2s;text-align:center;
+  background:rgba(255,255,255,.95);color:#263238;padding:12px 22px;border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.22);max-width:min(520px,calc(100% - 40px));}
+.c3d-aviso.on{opacity:1;transform:translate(-50%,0);}
+.c3d-aviso.disponible{border:3px solid #ff9100;} .c3d-aviso.completa{border:3px solid #43a047;} .c3d-aviso.bloqueada{border:3px solid #e53935;}
+.c3d-aviso-titulo{font-weight:900;font-size:17px;} .c3d-aviso-sub{font-weight:700;font-size:13px;color:#546e7a;margin-top:2px;}
+.c3d-toast{position:absolute;left:16px;bottom:16px;max-width:min(380px,calc(100% - 32px));background:#263238;color:#fff;font-weight:800;font-size:14px;
+  padding:12px 16px;border-radius:16px;opacity:0;transform:translateY(10px);transition:all .25s;box-shadow:0 10px 24px rgba(0,0,0,.3);}
+.c3d-toast.on{opacity:1;transform:none;}
+.c3d-minimapa{position:absolute;top:12px;right:12px;width:130px;height:130px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.25));}
+.c3d-botones{position:absolute;top:150px;right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto;}
+.c3d-btn{border:none;border-radius:999px;background:rgba(255,255,255,.92);color:#263238;font:900 13px 'Nunito',sans-serif;padding:8px 14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2);}
+.c3d-btn:hover{background:#fff;}
+.c3d-portada{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,40,70,.35);backdrop-filter:blur(3px);padding:16px;}
+.c3d-portada.on{display:flex;}
+.c3d-tarjeta{background:#fffaf2;color:#263238;border-radius:26px;padding:26px 28px;max-width:440px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);}
+.c3d-tarjeta h2{font-size:26px;font-weight:900;margin:4px 0;}
+.c3d-tarjeta p{font-size:14px;font-weight:700;color:#546e7a;margin:8px 0;line-height:1.45;}
+.c3d-tarjeta .c3d-tarjeta-tema{color:#00897b;font-weight:900;font-size:15px;}
+.c3d-tarjeta .c3d-tarjeta-ctrl{font-size:12px;background:#eef6ff;border-radius:12px;padding:8px 10px;color:#37474f;}
+.c3d-tarjeta-ico{font-size:46px;}
+.c3d-entrar{margin-top:10px;border:none;border-radius:999px;padding:12px 34px;font:900 17px 'Nunito',sans-serif;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#ff9100,#ff5e62);box-shadow:0 8px 0 #c2410c,0 14px 24px rgba(255,94,98,.35);transition:transform .1s;}
+.c3d-entrar:active{transform:translateY(4px);box-shadow:0 4px 0 #c2410c;}
+.c3d-joy{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.25);border:3px solid rgba(255,255,255,.7);display:none;pointer-events:none;}
+.c3d-joy.on{display:block;}
+.c3d-perilla{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.9);}
+.c3d-usar{position:absolute;right:22px;bottom:24px;width:84px;height:84px;border-radius:50%;border:none;display:none;
+  background:linear-gradient(135deg,#ff9100,#ff5e62);color:#fff;font:900 17px 'Nunito',sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.3);}
+.c3d-usar.on{display:block;}
+.c3d-tactil .c3d-mira{display:none;}
+.c3d-tactil .c3d-aviso{bottom:120px;}
+.c3d-saliendo .c3d-canvas{transition:filter .4s;filter:brightness(1.6) blur(2px);}
+@media (max-width:640px){
+  .centro3d{height:calc(100vh - 210px);min-height:380px;border-radius:16px;}
+  .c3d-minimapa{width:92px;height:92px;}
+  .c3d-botones{top:110px;}
+  .c3d-objetivo{left:12px;transform:none;max-width:calc(100% - 120px);font-size:12px;}
+}
 </style>
 <?= gameProtectionAssets() ?>
 </head>
@@ -658,6 +713,7 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 
     <!-- NAV TABS -->
     <div class="nav-tabs" role="tablist" aria-label="Secciones principales">
+      <button id="tab-centro" type="button" class="ntab" role="tab" aria-controls="panel-centro" aria-selected="false" onclick="showPanel('centro', this)">🏢 Centro 3D</button>
       <button id="tab-mapa" type="button" class="ntab active" role="tab" aria-controls="panel-mapa" aria-selected="true" onclick="showPanel('mapa', this)">🗺️ Mapa</button>
       <button id="tab-ranking" type="button" class="ntab" role="tab" aria-controls="panel-ranking" aria-selected="false" onclick="showPanel('ranking', this)">🏆 Ranking</button>
       <button id="tab-logros" type="button" class="ntab" role="tab" aria-controls="panel-logros" aria-selected="false" onclick="showPanel('logros', this)">🎖️ Logros</button>
@@ -713,6 +769,8 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
     }
 
     $nodosRenderizados = 0;
+    // Datos para el Centro 3D: mismo cálculo de bloqueos que el mapa.
+    $mundo3d = [];
     $unidadActivaInicialAsignada = false;
     $unidadAnteriorRenderizada = null;
     $lecsUnidadAnterior = [];
@@ -749,6 +807,13 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
                 $unidadActivaInicialAsignada = true;
             }
             $unitCollapsed = !$unitActiveDefault;
+            $mundoUnidad = [
+                'id' => (int)$unidad['id'],
+                'titulo' => (string)$unidad['titulo'],
+                'icono' => (string)($unidad['icono'] ?? '📦'),
+                'estado' => !$uActivaCurso ? 'inactiva' : (!$uDesbloq ? 'bloqueada' : ($uCompleta ? 'completa' : ($uCerrada ? 'cerrada' : 'activa'))),
+                'lecciones' => [],
+            ];
 
             // Separador de unidad
             if ($nodosRenderizados > 0): ?>
@@ -806,6 +871,11 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 
               $nodeClass  = $locked ? 'locked' : ($completado ? 'done' : 'active-node');
               $statusIcon = $locked ? '🔒' : ($completado ? '✅' : '▶');
+              $mundoUnidad['lecciones'][] = [
+                  'id' => (int)$lec['id'], 'titulo' => (string)$lec['titulo'], 'icono' => (string)$lec['icono'],
+                  'color' => (string)$lec['color'], 'xp' => $xpMax, 'pts' => $pts, 'estrellas' => $stars,
+                  'estado' => $locked ? 'bloqueada' : ($completado ? 'completa' : 'disponible'),
+              ];
               $missionNumber = sprintf('%02d', $nodosRenderizados + 1);
               $routeClass = ($nodosRenderizados % 2 === 0) ? 'route-left' : 'route-right';
             ?>
@@ -846,6 +916,7 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
             <?php $nodosRenderizados++; endforeach; ?>
             </div>
             <?php
+            $mundo3d[] = $mundoUnidad;
             $unidadAnteriorRenderizada = $unidad;
             $lecsUnidadAnterior = $lecsU;
             endforeach;
@@ -874,6 +945,12 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
           }
           $nodeClass = $locked ? 'locked' : ($completado ? 'done' : 'active-node');
           $statusIcon = $locked ? '🔒' : ($completado ? '✅' : '▶');
+          if (!$mundo3d) { $mundo3d[] = ['id' => 0, 'titulo' => 'Lecciones', 'icono' => '📚', 'estado' => 'activa', 'lecciones' => []]; }
+          $mundo3d[0]['lecciones'][] = [
+              'id' => (int)$lec['id'], 'titulo' => (string)$lec['titulo'], 'icono' => (string)$lec['icono'],
+              'color' => (string)$lec['color'], 'xp' => $xpMax, 'pts' => $pts, 'estrellas' => $stars,
+              'estado' => $locked ? 'bloqueada' : ($completado ? 'completa' : 'disponible'),
+          ];
           $missionNumber = sprintf('%02d', $i + 1);
           $routeClass = ($i % 2 === 0) ? 'route-left' : 'route-right';
           if ($i > 0): ?><div class="map-connector <?= ($todasLecciones[$i-1]['completado']??false) ? 'done' : '' ?>"></div><?php endif; ?>
@@ -909,6 +986,21 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
     ?>
   </div>
 </div>
+
+<!-- PANEL: CENTRO 3D (se arma con assets/js/centro3d.js) -->
+<div class="panel" id="panel-centro" role="tabpanel" aria-labelledby="tab-centro">
+  <div id="centro3d" class="centro3d" tabindex="-1">
+    <div class="c3d-cargando" id="c3d-cargando">🏗️ Armando el centro de informática…</div>
+  </div>
+  <p class="c3d-ayuda">Caminá con <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o las flechas, mirá con el mouse y usá las computadoras con <kbd>E</kbd>. En el celular: joystick a la izquierda, deslizá a la derecha para mirar.
+    <button type="button" class="c3d-link" onclick="showPanel('mapa', document.getElementById('tab-mapa'))">Ver el mapa clásico</button></p>
+</div>
+<script type="application/json" id="centro3d-datos"><?= json_encode([
+    'tema' => $temaActivo ? ['id' => (int)$temaActivo['id'], 'titulo' => (string)$temaActivo['titulo'], 'icono' => (string)($temaActivo['icono'] ?? '📘')] : null,
+    'alumno' => ['nombre' => (string)(preg_split('/\s+/', trim((string)($alumno['nombre'] ?? '')))[0] ?? '')],
+    'modoPrueba' => (bool)$modoPrueba,
+    'unidades' => $mundo3d,
+], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 
 <!-- PANEL: RANKING -->
 <div class="panel" id="panel-ranking" role="tabpanel" aria-labelledby="tab-ranking">
@@ -1433,6 +1525,8 @@ function showPanel(id, el) {
   }
   if (id === 'ranking') setTimeout(() => loadRanking(rankingActual), 50);
   if (id === 'mapa') requestAnimationFrame(drawMissionRoute);
+  if (id === 'centro' || id === 'mapa') { try { localStorage.setItem('eq_vista', id); } catch (e) {} }
+  document.dispatchEvent(new CustomEvent('eq:panel', { detail: id }));
 }
 
 // Modal via data-attributes (evita problemas con comillas en títulos)
@@ -1546,6 +1640,24 @@ setTimeout(() => {
   const bar = document.querySelector('.xp-bar-fill');
   if (bar) bar.style.width = '<?= $pctNivel ?>%';
 }, 200);
+// Recordar la última vista (mapa clásico o centro 3D)
+try { if (localStorage.getItem('eq_vista') === 'centro') showPanel('centro', document.getElementById('tab-centro')); } catch (e) {}
+</script>
+<script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.min.js","three/addons/":"./assets/vendor/three/"}}</script>
+<script>
+// Si el navegador no tiene WebGL, se queda con el mapa clásico.
+(function () {
+  var ok = false;
+  try { var c = document.createElement('canvas'); ok = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) {}
+  if (!ok || !('noModule' in HTMLScriptElement.prototype)) {
+    var t = document.getElementById('tab-centro'); if (t) t.style.display = 'none';
+    var p = document.getElementById('panel-centro');
+    if (p && p.classList.contains('active')) showPanel('mapa', document.getElementById('tab-mapa'));
+    return;
+  }
+  var s = document.createElement('script'); s.type = 'module'; s.src = 'assets/js/centro3d.js?v=<?= @filemtime(__DIR__ . '/assets/js/centro3d.js') ?>';
+  document.body.appendChild(s);
+})();
 </script>
 </body>
 </html>

@@ -1,0 +1,2 @@
+three.js r185 (MIT, ver LICENSE), copiado de npm sin cambios.
+Archivos: build/three.module.min.js, build/three.core.min.js, examples/jsm/geometries/RoundedBoxGeometry.js, examples/jsm/utils/BufferGeometryUtils.js

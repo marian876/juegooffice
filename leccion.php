@@ -25,6 +25,12 @@ if (empty($_SESSION['modo_prueba']) && !courseLessonCanWork(db(), (int)($alumno[
     header('Location: index.php'); exit;
 }
 
+// Volver al tema de esta lección (el mapa o el Centro 3D abren ese tema)
+$temaVolver = db()->prepare("SELECT u.tema_id FROM eq_unidades u WHERE u.id=? LIMIT 1");
+$temaVolver->execute([(int)($leccion['unidad_id'] ?? 0)]);
+$temaVolverId = (int)$temaVolver->fetchColumn();
+$urlVolver = '../index.php' . ($temaVolverId > 0 ? '?tema=' . $temaVolverId : '');
+
 $archivo = __DIR__ . '/lecciones/' . basename($leccion['archivo']);
 if (!file_exists($archivo)) {
     die('<p style="font-family:sans-serif;padding:40px;color:#e74c3c;">⚠️ Archivo de lección no encontrado: <code>' . htmlspecialchars($leccion['archivo']) . '</code></p>');
@@ -44,6 +50,8 @@ $attemptTokenJson = json_encode($lessonAttempt['token'], JSON_HEX_TAG | JSON_HEX
 $csrfTokenJson = json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 
 // Script puente que conecta showCompletion() con la plataforma
+$urlVolverJs   = json_encode($urlVolver, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+$urlVolverHtml = htmlspecialchars($urlVolver, ENT_QUOTES);
 $bridge = <<<JS
 <script>
 (function(){
@@ -214,7 +222,7 @@ $bridge = <<<JS
     };
   }
 
-  window.volverAlMapa = function(){ window.location.href = '../index.php'; };
+  window.volverAlMapa = function(){ window.location.href = {$urlVolverJs}; };
 
   function inyectarBotonesVolver() {
     setTimeout(function() {
@@ -273,7 +281,7 @@ $botonVolver = <<<HTML
   backdrop-filter:blur(16px);padding:10px 20px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;">
   <div style="display:flex;align-items:center;gap:12px;">
-    <a href="../index.php" style="
+    <a href="{$urlVolverHtml}" style="
       display:inline-flex;align-items:center;gap:6px;
       background:rgba(0,230,118,0.12);border:1px solid rgba(0,230,118,0.3);
       border-radius:20px;padding:7px 16px;
