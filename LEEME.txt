@@ -10,6 +10,7 @@ ESTRUCTURA DE ARCHIVOS
     ├── .htaccess          → bloquea .env, .md, .sql, tools/, database/
     ├── index.php          → Mapa principal (alumnos)
     ├── login.php          → Registro e ingreso
+    ├── verificar.php      → Confirmación de correo (enlace del mail)
     ├── leccion.php        → Carga las lecciones
     ├── logout.php         → Cerrar sesión
     ├── api/               → config.php y endpoints JSON
@@ -37,6 +38,10 @@ Copiá .env.example como .env, completalo con TUS datos y subilo UN NIVEL
 ARRIBA de public_html (no adentro). El sitio lo busca ahí primero.
 Ver los comentarios dentro de .env.example (APP_SECRET, APP_ENV, etc.).
 
+Correo de confirmación: en hPanel → Correos, creá una casilla del dominio
+(por ejemplo no-reply@tu-dominio.com) y ponela en MAIL_FROM. SITE_URL tiene
+que ser la dirección real del sitio (con https://), porque arma el enlace.
+
 ============================================================
 PASO 3 — Subir archivos
 ============================================================
@@ -50,6 +55,18 @@ PASO 4 — Verificar
   ✅ App alumnos:   https://tu-dominio.com/login.php
   ✅ Panel docente: https://tu-dominio.com/admin/
   Las contraseñas deben tener al menos 8 caracteres.
+  Registrate con un correo @sil.edu.py de prueba y comprobá que llega el
+  mail de confirmación (mirá también en spam).
+
+============================================================
+CÓMO SE ACTIVAN LAS CUENTAS DE ALUMNOS
+============================================================
+- Correo @sil.edu.py: la cuenta se activa sola cuando el alumno abre el
+  enlace que le llega por mail y toca "Confirmar mi correo". El enlace vence
+  en 24 h; si vence, el alumno ingresa con su correo y contraseña y pide otro.
+- Otros correos: el docente la aprueba en Panel → Solicitudes.
+- Si a un alumno no le llega el mail, el docente puede aprobarlo igual desde
+  Solicitudes (ahí se ve "Esperando que confirme el correo").
 
 ============================================================
 CÓMO AGREGAR NUEVAS LECCIONES

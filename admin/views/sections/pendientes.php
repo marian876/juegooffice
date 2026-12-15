@@ -3,6 +3,10 @@
 ?>
 <div class="section <?= $activeSection === 'pendientes' ? 'active' : '' ?>" id="sec-pendientes">
   <div class="sec-title">⏳ Solicitudes de aprobación</div>
+  <p style="font-size:12px;color:var(--muted);margin:-6px 0 14px;">
+    Las cuentas del correo de la escuela se activan solas cuando el alumno confirma su correo.
+    Si no le llega el mensaje, podés aprobarla desde acá.
+  </p>
   <?php if(empty($pendientes)): ?>
   <div style="text-align:center;padding:48px;color:var(--muted);">
     <div style="font-size:48px;margin-bottom:12px;">✅</div>
@@ -10,7 +14,7 @@
   </div>
   <?php else: ?>
   <div class="table-wrap"><table>
-    <thead><tr><th>Nombre</th><th>Correo</th><th>Curso</th><th>Registro</th><th>Acciones</th></tr></thead>
+    <thead><tr><th>Nombre</th><th>Correo</th><th>Curso</th><th>Registro</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody>
     <?php foreach($pendientes as $p): ?>
     <tr>
@@ -22,6 +26,15 @@
       <td style="font-size:12px;color:var(--muted)"><?= htmlspecialchars($p['email']) ?></td>
       <td><span class="badge curso"><?= htmlspecialchars($p['curso_nombre']??'Sin curso') ?></span></td>
       <td style="font-size:11px;color:var(--muted)"><?= date('d/m/Y H:i', strtotime($p['creado'])) ?></td>
+      <td style="font-size:11px;">
+        <?php if (!empty($p['correo_vencido'])): ?>
+          <span style="color:var(--muted)" title="El enlace venció sin confirmarse">⌛ Enlace vencido</span>
+        <?php elseif (!empty($p['espera_correo'])): ?>
+          <span style="color:#40c4ff" title="Se le envió un enlace de confirmación">📧 Esperando que confirme el correo</span>
+        <?php else: ?>
+          <span style="color:#ffd740">👩‍🏫 Requiere tu aprobación</span>
+        <?php endif; ?>
+      </td>
       <td>
         <div class="actions">
           <form method="POST" style="display:inline">

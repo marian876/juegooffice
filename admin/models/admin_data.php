@@ -64,7 +64,9 @@ function admin_logro_por_id(PDO $pdo, int $id): ?array
 function admin_alumnos_pendientes(PDO $pdo): array
 {
     return $pdo->query("
-        SELECT a.*, c.nombre AS curso_nombre
+        SELECT a.*, c.nombre AS curso_nombre,
+               (a.verificacion_token IS NOT NULL) AS espera_correo,
+               (a.verificacion_token IS NOT NULL AND a.verificacion_expira < NOW()) AS correo_vencido
         FROM eq_alumnos a
         LEFT JOIN eq_cursos c ON c.id=a.curso_id
         WHERE a.aprobado=0

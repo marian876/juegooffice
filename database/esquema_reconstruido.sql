@@ -35,6 +35,9 @@ CREATE TABLE IF NOT EXISTS eq_alumnos (
   avatar_custom VARCHAR(16) NULL DEFAULT NULL,
   curso_id INT NULL DEFAULT NULL,
   aprobado TINYINT(1) NOT NULL DEFAULT 0,
+  email_verificado TINYINT(1) NOT NULL DEFAULT 0,
+  verificacion_token CHAR(64) NULL DEFAULT NULL,
+  verificacion_expira DATETIME NULL DEFAULT NULL,
   rol ENUM('alumno','profesor','administrador') NOT NULL DEFAULT 'alumno',
   admin_permisos TEXT NULL DEFAULT NULL,
   xp INT NOT NULL DEFAULT 0,
@@ -51,6 +54,7 @@ CREATE TABLE IF NOT EXISTS eq_alumnos (
   creado TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_email (email),
+  KEY idx_verificacion_token (verificacion_token),
   KEY idx_curso_xp (curso_id, xp)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

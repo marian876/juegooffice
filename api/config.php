@@ -180,7 +180,7 @@ function sesion_iniciada_correctamente(): void
 /** Fila de eq_alumnos lista para guardar en $_SESSION: sin hash de contraseña ni permisos internos. */
 function alumno_para_sesion(array $row): array
 {
-  unset($row['password_hash'], $row['admin_permisos']);
+  unset($row['password_hash'], $row['admin_permisos'], $row['verificacion_token'], $row['verificacion_expira']);
   return $row;
 }
 
@@ -535,7 +535,7 @@ function ensureRankingIndexes(PDO $pdo): void
 // Las funciones ensure*() agregan columnas/tablas que faltan. Antes corrían en cada visita
 // (decenas de SHOW COLUMNS por página). Ahora corren una sola vez y se deja un archivo marcador;
 // para forzar otra revisión, subí EQ_SCHEMA_VERSION o borrá el marcador.
-const EQ_SCHEMA_VERSION = 2;
+const EQ_SCHEMA_VERSION = 3;
 
 function eq_schema_marker_file(): string
 {
@@ -563,6 +563,7 @@ function ensureSchema(PDO $pdo): void
   ensureCapturaIntentosTable($pdo);
   ensureCapturaPoliticas($pdo);
   ensureLoginIntentosTable($pdo);
+  ensureEmailVerificacionColumns($pdo);
   eq_schema_ready(true);
   @file_put_contents(eq_schema_marker_file(), date('c'));
 }
@@ -1059,6 +1060,31 @@ function ensureLoginIntentosTable(PDO $pdo): void
   }
 }
 
+function ensureEmailVerificacionColumns(PDO $pdo): void
+{
+  if (eq_schema_ready())
+    return;
+  $columnas = [
+    'email_verificado' => "TINYINT(1) NOT NULL DEFAULT 0",
+    'verificacion_token' => "CHAR(64) NULL DEFAULT NULL",
+    'verificacion_expira' => "DATETIME NULL DEFAULT NULL",
+  ];
+  foreach ($columnas as $col => $def) {
+    try {
+      if (!$pdo->query("SHOW COLUMNS FROM eq_alumnos LIKE '$col'")->fetchAll()) {
+        $pdo->exec("ALTER TABLE eq_alumnos ADD COLUMN $col $def");
+      }
+    } catch (Throwable $e) {
+    }
+  }
+  try {
+    if (!$pdo->query("SHOW INDEX FROM eq_alumnos WHERE Key_name='idx_verificacion_token'")->fetchAll()) {
+      $pdo->exec("ALTER TABLE eq_alumnos ADD INDEX idx_verificacion_token (verificacion_token)");
+    }
+  } catch (Throwable $e) {
+  }
+}
+
 function ensureCapturaPoliticas(PDO $pdo): void
 {
   if (eq_schema_ready())
@@ -1460,6 +1486,65 @@ function cursoAbiertoParaMatricula(int $cursoId): bool
   $q = db()->prepare("SELECT 1 FROM eq_cursos WHERE id=? AND activo=1 AND matriculacion=1");
   $q->execute([$cursoId]);
   return (bool) $q->fetchColumn();
+}
+
+// ── Correo y verificación de cuenta ─────────────────────────
+
+const VERIFICACION_HORAS = 24;
+
+/**
+ * Envía un correo de texto plano. En Hostinger usa mail() de PHP; el remitente (MAIL_FROM) tiene
+ * que ser una casilla del mismo dominio del sitio o el correo puede ir a spam.
+ * Con MAIL_TRANSPORT=log no envía nada: lo escribe en un archivo (para pruebas en local).
+ */
+function enviarCorreo(string $para, string $asunto, string $texto): bool
+{
+  $host = parse_url(SITE_URL, PHP_URL_HOST) ?: 'localhost';
+  $from = (string) env('MAIL_FROM', 'no-reply@' . $host);
+  $fromNombre = (string) env('MAIL_FROM_NAME', SITE_NAME);
+  if (!filter_var($para, FILTER_VALIDATE_EMAIL) || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
+    return false;
+  }
+  if (strtolower((string) env('MAIL_TRANSPORT', 'mail')) === 'log') {
+    $linea = date('c') . " | Para: $para | Asunto: $asunto\n$texto\n----\n";
+    return @file_put_contents(sys_get_temp_dir() . '/eq_mail.log', $linea, FILE_APPEND | LOCK_EX) !== false;
+  }
+  $headers = [
+    'From: ' . mb_encode_mimeheader($fromNombre, 'UTF-8') . ' <' . $from . '>',
+    'Reply-To: ' . $from,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: 8bit',
+  ];
+  $ok = @mail($para, mb_encode_mimeheader($asunto, 'UTF-8'), $texto, implode("\r\n", $headers), '-f' . $from);
+  if (!$ok) {
+    error_log('[ExcelQuest][mail] No se pudo enviar el correo a ' . $para);
+  }
+  return $ok;
+}
+
+/**
+ * Genera un token de verificación nuevo para la cuenta (invalida el anterior) y devuelve el token
+ * en claro para el enlace. En la BD solo se guarda su hash SHA-256.
+ */
+function verificacion_crear_token(PDO $pdo, int $alumnoId): string
+{
+  $token = bin2hex(random_bytes(32));
+  $pdo->prepare("UPDATE eq_alumnos SET verificacion_token=?, verificacion_expira=NOW() + INTERVAL " . VERIFICACION_HORAS . " HOUR WHERE id=?")
+    ->execute([hash('sha256', $token), $alumnoId]);
+  return $token;
+}
+
+function verificacion_enviar_correo(string $email, string $nombre, string $token): bool
+{
+  $enlace = SITE_URL . '/verificar.php?token=' . $token;
+  $texto = "Hola " . $nombre . ":\n\n"
+    . "Para activar tu cuenta de " . SITE_NAME . ", abrí este enlace y tocá \"Confirmar mi correo\":\n\n"
+    . $enlace . "\n\n"
+    . "El enlace vence en " . VERIFICACION_HORAS . " horas. Si vence, ingresá con tu correo y contraseña "
+    . "y vas a poder pedir uno nuevo.\n\n"
+    . "Si no creaste esta cuenta, ignorá este mensaje.\n";
+  return enviarCorreo($email, 'Confirmá tu correo — ' . SITE_NAME, $texto);
 }
 
 function alumnoLogueado(): ?array

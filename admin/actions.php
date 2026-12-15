@@ -506,7 +506,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($accion === 'aprobar_alumno') {
-        $pdo->prepare("UPDATE eq_alumnos SET aprobado=1 WHERE id=?")->execute([intval($_POST['id'])]);
+        // Aprobación manual: también anula el enlace de verificación pendiente, si había uno.
+        $pdo->prepare("UPDATE eq_alumnos SET aprobado=1, verificacion_token=NULL, verificacion_expira=NULL WHERE id=?")->execute([intval($_POST['id'])]);
         $msg = '✅ Alumno aprobado. Ya puede ingresar.';
     }
     if ($accion === 'rechazar_alumno') {

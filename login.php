@@ -13,6 +13,10 @@ function dominioPermitido(string $email): bool {
 
 $error = '';
 $info  = '';
+$mostrarReenvio = false;   // botón "reenviar correo de confirmación"
+if (($_GET['msg'] ?? '') === 'pendiente') {
+    $info = '⏳ Tu cuenta todavía no está aprobada.';
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_token_valid()) {
@@ -41,27 +45,81 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (!cursoAbiertoParaMatricula((int)$curso_id)) {
             $error = 'Elegí un curso válido de la lista.';
         } else {
-            $aprobado = dominioPermitido($email) ? 1 : 0;
-            try {
-                $hash = password_hash($password, PASSWORD_DEFAULT);
-                db()->prepare("INSERT INTO eq_alumnos (nombre, nombre_pila, apellido, email, password_hash, avatar, curso_id, aprobado) VALUES (?,?,?,?,?,?,?,?)")
-                    ->execute([$nombre, $nombre_pila, $apellido, $email, $hash, $avatar, $curso_id, $aprobado]);
-                $id = db()->lastInsertId();
-
-                if ($aprobado) {
-                    sesion_iniciada_correctamente();
-                    $_SESSION['alumno'] = [
-                        'id' => $id, 'nombre' => $nombre, 'nombre_pila' => $nombre_pila, 'apellido' => $apellido,
-                        'email' => $email,
-                        'avatar' => $avatar, 'curso_id' => $curso_id,
-                        'xp' => 0, 'nivel' => 1, 'racha' => 0
-                    ];
-                    header('Location: index.php'); exit;
-                } else {
-                    $info = '⏳ Tu cuenta fue creada pero requiere aprobación del docente. Te avisarán cuando puedas ingresar.';
-                }
-            } catch (PDOException $e) {
+            // Las cuentas del dominio de la escuela se aprueban solas, pero recién cuando la persona
+            // confirma que el correo es suyo (enlace por correo). Las demás las aprueba el docente.
+            $requiereVerificacion = dominioPermitido($email);
+            $pdo = db();
+            $existente = $pdo->prepare("
+                SELECT id, aprobado, verificacion_token IS NOT NULL AS pendiente_verif,
+                       (verificacion_expira IS NULL OR verificacion_expira < NOW()) AS vencido
+                FROM eq_alumnos WHERE email=? LIMIT 1
+            ");
+            $existente->execute([$email]);
+            $previo = $existente->fetch();
+            if ($previo && !$previo['aprobado'] && $previo['pendiente_verif'] && $previo['vencido']) {
+                // Registro anterior que nunca se confirmó y ya venció: se libera el correo.
+                $pdo->prepare("DELETE FROM eq_alumnos WHERE id=? AND aprobado=0 AND verificacion_token IS NOT NULL")
+                    ->execute([(int)$previo['id']]);
+                $previo = null;
+            }
+            if ($previo && !$previo['aprobado'] && $previo['pendiente_verif']) {
+                $error = 'Ya hay un registro esperando confirmación para ese correo. Revisá tu bandeja de entrada '
+                       . '(y la carpeta de spam), o ingresá con ese correo y tu contraseña para pedir un enlace nuevo.';
+            } elseif ($previo) {
                 $error = 'Ese correo ya está registrado. ¿Querés ingresar en cambio?';
+            } else {
+                try {
+                    $hash = password_hash($password, PASSWORD_DEFAULT);
+                    $pdo->prepare("INSERT INTO eq_alumnos (nombre, nombre_pila, apellido, email, password_hash, avatar, curso_id, aprobado) VALUES (?,?,?,?,?,?,?,0)")
+                        ->execute([$nombre, $nombre_pila, $apellido, $email, $hash, $avatar, $curso_id]);
+                    $id = (int)$pdo->lastInsertId();
+
+                    if ($requiereVerificacion) {
+                        $token = verificacion_crear_token($pdo, $id);
+                        if (verificacion_enviar_correo($email, $nombre_pila, $token)) {
+                            $info = '📧 Te enviamos un correo a ' . $email . '. Abrí el enlace para activar tu cuenta '
+                                  . '(vence en ' . VERIFICACION_HORAS . ' h). Si no lo ves, revisá la carpeta de spam.';
+                        } else {
+                            $info = '⚠️ Tu cuenta fue creada, pero no pudimos enviarte el correo de confirmación. '
+                                  . 'Intentá ingresar más tarde para pedir otro, o pedile al docente que apruebe tu cuenta.';
+                        }
+                    } else {
+                        $info = '⏳ Tu cuenta fue creada pero requiere aprobación del docente. Te avisarán cuando puedas ingresar.';
+                    }
+                } catch (PDOException $e) {
+                    $error = 'Ese correo ya está registrado. ¿Querés ingresar en cambio?';
+                }
+            }
+        }
+    }
+
+    // ── REENVIAR CORREO DE CONFIRMACIÓN ───────────────────
+    // Solo para quien acaba de ingresar bien su contraseña (se recuerda en la sesión),
+    // así nadie puede usarlo para mandarle correos a otra persona.
+    elseif ($accion === 'reenviar_verificacion') {
+        $pendienteId = (int)($_SESSION['_verificacion_pendiente_id'] ?? 0);
+        if ($pendienteId <= 0) {
+            $error = 'Ingresá de nuevo con tu correo y contraseña para pedir el enlace.';
+        } elseif ($limitMsg = auth_rate_limit_check('verificacion', (string)$pendienteId, 3)) {
+            $error = $limitMsg;
+            $mostrarReenvio = true;
+        } else {
+            $pdo = db();
+            $q = $pdo->prepare("SELECT id, nombre_pila, nombre, email FROM eq_alumnos WHERE id=? AND aprobado=0 AND verificacion_token IS NOT NULL");
+            $q->execute([$pendienteId]);
+            $cuenta = $q->fetch();
+            if (!$cuenta) {
+                unset($_SESSION['_verificacion_pendiente_id']);
+                $info = 'Tu cuenta ya está activa. Ingresá con tu correo y contraseña.';
+            } else {
+                auth_rate_limit_register_failure('verificacion', (string)$pendienteId);
+                $token = verificacion_crear_token($pdo, (int)$cuenta['id']);
+                if (verificacion_enviar_correo($cuenta['email'], $cuenta['nombre_pila'] ?: $cuenta['nombre'], $token)) {
+                    $info = '📧 Te enviamos un enlace nuevo a ' . $cuenta['email'] . '. Los enlaces anteriores ya no sirven.';
+                } else {
+                    $error = 'No pudimos enviar el correo. Intentá más tarde o pedile al docente que apruebe tu cuenta.';
+                }
+                $mostrarReenvio = true;
             }
         }
     }
@@ -82,9 +140,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Mismo mensaje en ambos casos: no revelar qué correos están registrados.
                 auth_rate_limit_register_failure('login', $identificador);
                 $error = 'Correo o contraseña incorrectos.';
+            } elseif (!$alumno['aprobado'] && !empty($alumno['verificacion_token'])) {
+                $_SESSION['_verificacion_pendiente_id'] = (int)$alumno['id'];
+                $mostrarReenvio = true;
+                $error = 'Todavía no confirmaste tu correo. Abrí el enlace que te enviamos a ' . $alumno['email']
+                       . ' o pedí uno nuevo.';
             } elseif (!$alumno['aprobado']) {
                 $error = '⏳ Tu cuenta aún no fue aprobada por el docente. Intentá más tarde.';
             } else {
+                unset($_SESSION['_verificacion_pendiente_id']);
                 auth_rate_limit_clear('login', $identificador);
                 sesion_iniciada_correctamente();
                 if (in_array(($alumno['rol'] ?? 'alumno'), ['profesor', 'administrador'], true)) {
@@ -211,6 +275,13 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
   <?php endif; ?>
   <?php if($info): ?>
   <div class="info"><?= htmlspecialchars($info) ?></div>
+  <?php endif; ?>
+  <?php if($mostrarReenvio): ?>
+  <form method="POST" style="margin:-6px 0 16px;">
+    <?= csrf_field() ?>
+    <input type="hidden" name="accion" value="reenviar_verificacion">
+    <button class="btn" type="submit" style="margin-top:0;background:rgba(255,255,255,0.1);color:var(--text);">📨 Reenviar correo de confirmación</button>
+  </form>
   <?php endif; ?>
 
   <div class="tabs">
