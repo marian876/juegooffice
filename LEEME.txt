@@ -69,6 +69,30 @@ CÓMO SE ACTIVAN LAS CUENTAS DE ALUMNOS
   Solicitudes (ahí se ve "Esperando que confirme el correo").
 
 ============================================================
+MÓDULO «HERRAMIENTAS DE EXCEL»
+============================================================
+22 lecciones sobre las cintas de Excel (Inicio, Insertar, Disposición de
+página, Fórmulas, Datos, Revisar y Vista). Para cada cinta:
+  1. ¿Dónde está?         → en qué grupo está cada herramienta y encontrarla
+  2. ¿Para qué sirve?     → qué hace cada herramienta
+  3. Problemas prácticos  → elegir la herramienta y encontrarla en la cinta
+y un Desafío final con problemas de todas las cintas mezclados.
+
+Instalarlo: subí los archivos lecciones/herramientas_*.html junto con el
+resto del código y entrá como administrador a Panel → Lecciones. Arriba
+aparece «Módulo Herramientas de Excel»: marcá los cursos y tocá
+«Instalar / activar módulo». Crea el tema, 8 unidades y las 22 lecciones.
+Se puede volver a usar para activarlo en otros cursos; no duplica nada.
+
+Cambiar preguntas o herramientas: el contenido está en
+tools/herramientas/cintas.json (nombre, ícono, para qué sirve y problemas).
+Después de editarlo, regenerá las lecciones en tu computadora con
+  php tools/generar_modulo_herramientas.php
+y volvé a subir lecciones/herramientas_*.html. El contenido sigue Excel para
+Microsoft 365 en español; si en el colegio usan otra versión, revisá los
+nombres (por ejemplo, en Excel 2016/2019 la cinta se llama «Diseño de página»).
+
+============================================================
 CÓMO AGREGAR NUEVAS LECCIONES
 ============================================================
 1. Creá la lección HTML. Debe:

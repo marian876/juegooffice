@@ -249,6 +249,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // ── Lecciones ──
+    if ($accion === 'instalar_modulo_herramientas') {
+        if (!admin_es_administrador()) {
+            $msg = '⚠️ Solo un administrador puede instalar módulos de lecciones.'; $msgTipo = 'warn';
+        } else {
+            try {
+                $r = admin_instalar_modulo_herramientas($pdo, (array)($_POST['cursos_modulo'] ?? []));
+                $msg = '✅ Módulo Herramientas de Excel: '
+                    . ($r['tema_nuevo'] ? 'tema creado, ' : '')
+                    . $r['unidades_nuevas'] . ' unidades nuevas, '
+                    . $r['lecciones_nuevas'] . ' lecciones nuevas'
+                    . ($r['lecciones_existentes'] ? ' (' . $r['lecciones_existentes'] . ' ya estaban)' : '')
+                    . ', activado en ' . $r['cursos'] . ' curso(s).';
+            } catch (Throwable $e) {
+                error_log('[ExcelQuest][modulo_herramientas] ' . $e->getMessage());
+                $msg = '⚠️ No se pudo instalar el módulo: ' . ($e instanceof RuntimeException ? $e->getMessage() : 'error de base de datos.');
+                $msgTipo = 'warn';
+            }
+        }
+    }
     if ($accion === 'nueva_leccion') {
         $titulo=trim($_POST['titulo']??''); $desc=trim($_POST['descripcion']??'');
         $icono=trim($_POST['icono']??'📗'); $color=trim($_POST['color']??'#217346');

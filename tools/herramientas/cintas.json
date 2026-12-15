@@ -1,0 +1,533 @@
+{
+  "_ayuda": "Contenido del módulo Herramientas de Excel. Basado en Excel para Microsoft 365 en español. Después de editar, regenerá las lecciones con: php tools/generar_modulo_herramientas.php. Claves de cada herramienta: id (único en todo el archivo), n (nombre), i (ícono o texto del botón), f (para qué sirve), g=1 botón grande, e=0 sin texto al lado del ícono (como en Excel), t=cuadro para listas desplegables, en un grupo «filas» indica cuántas herramientas van en cada fila, st (b, i, u, rojo, amarillo) estilo del ícono, a (atajo de teclado). En problemas, h es el id de la herramienta correcta, o una lista si sirven varias.",
+  "modulo": {
+    "tema": "Herramientas de Excel",
+    "descripcion": "Aprendé dónde está cada herramienta de las cintas de Excel, para qué sirve y cuándo usarla.",
+    "icono": "🧰",
+    "color": "#217346"
+  },
+  "cintas": [
+    {
+      "id": "inicio",
+      "nombre": "Inicio",
+      "icono": "🏠",
+      "grupos": [
+        {
+          "nombre": "Portapapeles",
+          "herramientas": [
+            {"id": "pegar", "n": "Pegar", "i": "📋", "g": 1, "a": "Ctrl+V", "f": "Coloca en la celda seleccionada lo que copiaste o cortaste antes."},
+            {"id": "cortar", "n": "Cortar", "i": "✂️", "e": 0, "a": "Ctrl+X", "f": "Quita lo seleccionado de su lugar para pegarlo en otro sitio (sirve para mover)."},
+            {"id": "copiar", "n": "Copiar", "i": "⧉", "e": 0, "a": "Ctrl+C", "f": "Hace una copia de lo seleccionado para pegarla en otro lugar sin quitar el original."},
+            {"id": "copiar_formato", "n": "Copiar formato", "i": "🖌️", "e": 0, "f": "Copia solo el formato de una celda (colores, fuente, bordes) para aplicarlo a otras celdas."}
+          ]
+        },
+        {
+          "nombre": "Fuente",
+          "filas": [4, 6],
+          "herramientas": [
+            {"id": "fuente", "n": "Fuente", "i": "Calibri", "t": "cuadro", "f": "Cambia el tipo de letra del texto (Calibri, Arial, Aptos…)."},
+            {"id": "tamano_fuente", "n": "Tamaño de fuente", "i": "11", "t": "cuadro", "f": "Cambia el tamaño de la letra eligiendo un número."},
+            {"id": "aumentar_fuente", "n": "Aumentar tamaño de fuente", "i": "A⁺", "e": 0, "f": "Agranda la letra un paso con cada clic."},
+            {"id": "disminuir_fuente", "n": "Disminuir tamaño de fuente", "i": "A⁻", "e": 0, "f": "Achica la letra un paso con cada clic."},
+            {"id": "negrita", "n": "Negrita", "i": "N", "st": "b", "e": 0, "a": "Ctrl+N", "f": "Pone el texto en trazo grueso para resaltarlo."},
+            {"id": "cursiva", "n": "Cursiva", "i": "K", "st": "i", "e": 0, "a": "Ctrl+K", "f": "Inclina las letras hacia la derecha."},
+            {"id": "subrayado", "n": "Subrayado", "i": "S", "st": "u", "e": 0, "a": "Ctrl+S", "f": "Dibuja una línea debajo del texto."},
+            {"id": "bordes", "n": "Bordes", "i": "⊞", "e": 0, "f": "Dibuja líneas alrededor o dentro de las celdas, por ejemplo para marcar las líneas de una tabla."},
+            {"id": "color_relleno", "n": "Color de relleno", "i": "🪣", "st": "amarillo", "e": 0, "f": "Pinta el fondo de las celdas con un color."},
+            {"id": "color_fuente", "n": "Color de fuente", "i": "A", "st": "rojo", "e": 0, "f": "Cambia el color de las letras."}
+          ]
+        },
+        {
+          "nombre": "Alineación",
+          "filas": [5, 6],
+          "herramientas": [
+            {"id": "alinear_arriba", "n": "Alinear en la parte superior", "i": "⤒", "e": 0, "f": "Pone el contenido pegado al borde de arriba de la celda."},
+            {"id": "alinear_medio", "n": "Alinear en el medio", "i": "⇕", "e": 0, "f": "Centra el contenido entre el borde de arriba y el de abajo de la celda."},
+            {"id": "alinear_abajo", "n": "Alinear en la parte inferior", "i": "⤓", "e": 0, "f": "Pone el contenido pegado al borde de abajo de la celda."},
+            {"id": "orientacion", "n": "Orientación", "i": "ab↗", "e": 0, "f": "Gira el texto en diagonal o lo pone en vertical dentro de la celda."},
+            {"id": "ajustar_texto", "n": "Ajustar texto", "i": "↵", "f": "Muestra un texto largo en varias líneas dentro de la misma celda."},
+            {"id": "alinear_izquierda", "n": "Alinear a la izquierda", "i": "⇤", "e": 0, "f": "Pega el contenido al lado izquierdo de la celda."},
+            {"id": "centrar", "n": "Centrar", "i": "⇹", "e": 0, "f": "Pone el contenido en el centro de la celda, a lo ancho."},
+            {"id": "alinear_derecha", "n": "Alinear a la derecha", "i": "⇥", "e": 0, "f": "Pega el contenido al lado derecho de la celda."},
+            {"id": "disminuir_sangria", "n": "Disminuir sangría", "i": "⇠", "e": 0, "f": "Acerca el contenido al borde de la celda."},
+            {"id": "aumentar_sangria", "n": "Aumentar sangría", "i": "⇢", "e": 0, "f": "Aleja el contenido del borde de la celda (deja un espacio al comienzo)."},
+            {"id": "combinar_centrar", "n": "Combinar y centrar", "i": "⇿", "f": "Une varias celdas en una sola y centra su contenido (ideal para títulos de tablas)."}
+          ]
+        },
+        {
+          "nombre": "Número",
+          "filas": [1, 3, 2],
+          "herramientas": [
+            {"id": "formato_numero", "n": "Formato de número", "i": "General", "t": "cuadro", "f": "Elige cómo se muestra un número: moneda, fecha, hora, porcentaje, texto…"},
+            {"id": "contabilidad", "n": "Formato de número de contabilidad", "i": "$", "e": 0, "f": "Muestra los números como dinero, con el símbolo de la moneda alineado."},
+            {"id": "porcentual", "n": "Estilo porcentual", "i": "%", "e": 0, "f": "Muestra el número como porcentaje: 0,25 se ve como 25 %."},
+            {"id": "millares", "n": "Estilo millares", "i": "000", "e": 0, "f": "Agrega el separador de miles al número (por ejemplo 1.500.000)."},
+            {"id": "aumentar_decimales", "n": "Aumentar decimales", "i": "+,0", "e": 0, "f": "Muestra más cifras después de la coma."},
+            {"id": "disminuir_decimales", "n": "Disminuir decimales", "i": "−,0", "e": 0, "f": "Muestra menos cifras después de la coma (redondea lo que se ve)."}
+          ]
+        },
+        {
+          "nombre": "Estilos",
+          "herramientas": [
+            {"id": "formato_condicional", "n": "Formato condicional", "i": "🚦", "g": 1, "f": "Colorea celdas automáticamente según una regla, por ejemplo las notas menores a 6 en rojo."},
+            {"id": "formato_tabla", "n": "Dar formato como tabla", "i": "▦", "g": 1, "f": "Convierte un rango en una tabla con colores alternados y filtros en los encabezados."},
+            {"id": "estilos_celda", "n": "Estilos de celda", "i": "🎨", "g": 1, "f": "Aplica estilos ya preparados a una celda (Título, Bueno, Incorrecto, Neutral…)."}
+          ]
+        },
+        {
+          "nombre": "Celdas",
+          "herramientas": [
+            {"id": "insertar_celdas", "n": "Insertar", "i": "➕", "f": "Agrega celdas, filas, columnas u hojas nuevas."},
+            {"id": "eliminar_celdas", "n": "Eliminar", "i": "➖", "f": "Quita celdas, filas, columnas u hojas, y corre las demás para ocupar el lugar."},
+            {"id": "formato_celdas", "n": "Formato", "i": "▣", "f": "Cambia el alto de las filas y el ancho de las columnas, oculta filas o columnas y más."}
+          ]
+        },
+        {
+          "nombre": "Edición",
+          "herramientas": [
+            {"id": "autosuma", "n": "Autosuma", "i": "Σ", "f": "Suma rápido los números de arriba o de la izquierda. Su flecha ofrece también Promedio, Contar, Máx y Mín."},
+            {"id": "rellenar", "n": "Rellenar", "i": "⬇", "f": "Copia el contenido hacia abajo, a la derecha, etc., o continúa una serie."},
+            {"id": "borrar", "n": "Borrar", "i": "🧽", "f": "Borra lo que elijas de las celdas: todo, solo el formato, solo el contenido o los comentarios."},
+            {"id": "ordenar_filtrar", "n": "Ordenar y filtrar", "i": "⇅", "f": "Ordena los datos (A a Z, de mayor a menor) y activa los filtros."},
+            {"id": "buscar_seleccionar", "n": "Buscar y seleccionar", "i": "🔍", "a": "Ctrl+B", "f": "Busca una palabra o un número en la hoja y permite reemplazarlo por otro."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "insertar",
+      "nombre": "Insertar",
+      "icono": "➕",
+      "grupos": [
+        {
+          "nombre": "Tablas",
+          "herramientas": [
+            {"id": "tabla_dinamica", "n": "Tabla dinámica", "i": "🔀", "g": 1, "f": "Resume muchos datos en una tabla que agrupa y calcula totales (por ejemplo, ventas por vendedor)."},
+            {"id": "tablas_recomendadas", "n": "Tablas dinámicas recomendadas", "i": "💡", "g": 1, "f": "Excel te propone tablas dinámicas ya armadas a partir de tus datos."},
+            {"id": "tabla", "n": "Tabla", "i": "▦", "g": 1, "f": "Convierte el rango seleccionado en una tabla con encabezados y filtros."}
+          ]
+        },
+        {
+          "nombre": "Ilustraciones",
+          "herramientas": [
+            {"id": "imagenes", "n": "Imágenes", "i": "🖼️", "f": "Inserta una foto o imagen guardada en tu equipo o buscada en internet."},
+            {"id": "formas", "n": "Formas", "i": "🔷", "f": "Dibuja figuras: flechas, rectángulos, círculos, globos de diálogo…"},
+            {"id": "iconos", "n": "Iconos", "i": "★", "f": "Inserta dibujos simples (íconos) para ilustrar la hoja."},
+            {"id": "smartart", "n": "SmartArt", "i": "🗂️", "f": "Crea diagramas listos para completar: organigramas, procesos, ciclos."},
+            {"id": "captura", "n": "Captura", "i": "📷", "f": "Inserta una captura de pantalla de otra ventana abierta."}
+          ]
+        },
+        {
+          "nombre": "Gráficos",
+          "herramientas": [
+            {"id": "graficos_recomendados", "n": "Gráficos recomendados", "i": "📊", "g": 1, "f": "Excel te sugiere el gráfico que mejor muestra tus datos."},
+            {"id": "grafico_columnas", "n": "Gráfico de columnas o de barras", "i": "📶", "e": 0, "f": "Compara cantidades con barras verticales u horizontales."},
+            {"id": "grafico_lineas", "n": "Gráfico de líneas o de áreas", "i": "📈", "e": 0, "f": "Muestra cómo cambia un valor con el paso del tiempo."},
+            {"id": "grafico_circular", "n": "Gráfico circular o de anillos", "i": "◔", "e": 0, "f": "Muestra qué parte del total representa cada dato, como porciones de una torta."},
+            {"id": "grafico_dinamico", "n": "Gráfico dinámico", "i": "📉", "g": 1, "f": "Crea un gráfico conectado a una tabla dinámica, que cambia cuando la filtrás."}
+          ]
+        },
+        {
+          "nombre": "Minigráficos",
+          "herramientas": [
+            {"id": "mini_linea", "n": "Minigráfico de línea", "i": "〰", "f": "Dibuja un pequeño gráfico de línea dentro de una sola celda."},
+            {"id": "mini_columna", "n": "Minigráfico de columna", "i": "▁▃▅", "f": "Dibuja pequeñas columnas dentro de una sola celda."},
+            {"id": "mini_ganancia", "n": "Minigráfico de ganancia o pérdida", "i": "▀▄", "f": "Muestra dentro de una celda qué valores fueron positivos y cuáles negativos."}
+          ]
+        },
+        {
+          "nombre": "Filtros",
+          "herramientas": [
+            {"id": "segmentacion", "n": "Segmentación de datos", "i": "🔘", "f": "Agrega botones para filtrar una tabla o tabla dinámica con un solo clic."},
+            {"id": "escala_tiempo", "n": "Escala de tiempo", "i": "📅", "f": "Agrega un control para filtrar una tabla dinámica por fechas (años, meses, días)."}
+          ]
+        },
+        {
+          "nombre": "Vínculos",
+          "herramientas": [
+            {"id": "vinculo", "n": "Vínculo", "i": "🔗", "g": 1, "f": "Crea un hipervínculo: al hacer clic se abre una página web, otra hoja o un archivo."}
+          ]
+        },
+        {
+          "nombre": "Comentarios",
+          "herramientas": [
+            {"id": "comentario", "n": "Comentario", "i": "💬", "g": 1, "f": "Agrega un comentario a la celda para conversar con otras personas sobre ese dato."}
+          ]
+        },
+        {
+          "nombre": "Texto",
+          "herramientas": [
+            {"id": "cuadro_texto", "n": "Cuadro de texto", "i": "🔤", "f": "Inserta un recuadro con texto que podés mover libremente sobre la hoja."},
+            {"id": "encabezado_pie", "n": "Encabezado y pie de página", "i": "📑", "f": "Agrega texto arriba y abajo de cada página impresa (título, número de página, fecha)."},
+            {"id": "wordart", "n": "WordArt", "i": "𝒜", "f": "Inserta un texto decorativo con efectos de color y sombra."}
+          ]
+        },
+        {
+          "nombre": "Símbolos",
+          "herramientas": [
+            {"id": "ecuacion", "n": "Ecuación", "i": "π", "f": "Inserta ecuaciones matemáticas escritas con su notación (fracciones, raíces, potencias)."},
+            {"id": "simbolo", "n": "Símbolo", "i": "Ω", "f": "Inserta caracteres que no están en el teclado (©, °, €, √…)."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "disposicion",
+      "nombre": "Disposición de página",
+      "nota": "En Excel 2016 y 2019 esta cinta se llama «Diseño de página».",
+      "icono": "📄",
+      "grupos": [
+        {
+          "nombre": "Temas",
+          "herramientas": [
+            {"id": "temas", "n": "Temas", "i": "🎨", "g": 1, "f": "Cambia de una sola vez los colores, las fuentes y los efectos de todo el libro."},
+            {"id": "colores_tema", "n": "Colores", "i": "🌈", "f": "Cambia solo la paleta de colores del tema."},
+            {"id": "fuentes_tema", "n": "Fuentes", "i": "Aa", "f": "Cambia las fuentes del tema (la de los títulos y la del texto)."},
+            {"id": "efectos_tema", "n": "Efectos", "i": "✨", "f": "Cambia los efectos (sombras, brillos) de las formas y los gráficos."}
+          ]
+        },
+        {
+          "nombre": "Configurar página",
+          "herramientas": [
+            {"id": "margenes", "n": "Márgenes", "i": "⬚", "g": 1, "f": "Ajusta el espacio en blanco entre los datos y el borde de la hoja impresa."},
+            {"id": "orientacion_pagina", "n": "Orientación", "i": "🔄", "g": 1, "f": "Elige si la hoja se imprime vertical o horizontal (acostada)."},
+            {"id": "tamano_papel", "n": "Tamaño", "i": "📏", "g": 1, "f": "Elige el tamaño del papel (A4, Carta, Oficio…)."},
+            {"id": "area_impresion", "n": "Área de impresión", "i": "🖨️", "g": 1, "f": "Define qué parte de la hoja se va a imprimir."},
+            {"id": "saltos", "n": "Saltos", "i": "✂", "g": 1, "f": "Inserta un salto de página: lo que sigue se imprime en una página nueva."},
+            {"id": "fondo", "n": "Fondo", "i": "🏞️", "g": 1, "f": "Pone una imagen de fondo detrás de las celdas (se ve en pantalla, no se imprime)."},
+            {"id": "imprimir_titulos", "n": "Imprimir títulos", "i": "🔁", "g": 1, "f": "Repite una fila (por ejemplo, los encabezados) arriba de cada página impresa."}
+          ]
+        },
+        {
+          "nombre": "Ajustar área de impresión",
+          "herramientas": [
+            {"id": "ancho", "n": "Ancho", "i": "↔", "f": "Achica la impresión para que entre en la cantidad de páginas que elijas a lo ancho."},
+            {"id": "alto", "n": "Alto", "i": "↕", "f": "Achica la impresión para que entre en la cantidad de páginas que elijas a lo alto."},
+            {"id": "escala", "n": "Escala", "i": "🔎", "f": "Agranda o achica la impresión en un porcentaje."}
+          ]
+        },
+        {
+          "nombre": "Opciones de la hoja",
+          "herramientas": [
+            {"id": "cuadricula_imprimir", "n": "Líneas de cuadrícula: Imprimir", "i": "▦", "f": "Hace que las líneas grises entre celdas salgan también en la hoja impresa."},
+            {"id": "encabezados_imprimir", "n": "Encabezados: Imprimir", "i": "A1", "f": "Imprime las letras de las columnas y los números de las filas."}
+          ]
+        },
+        {
+          "nombre": "Organizar",
+          "herramientas": [
+            {"id": "traer_adelante", "n": "Traer adelante", "i": "⬆", "f": "Pone la imagen o forma seleccionada delante de las demás."},
+            {"id": "enviar_atras", "n": "Enviar atrás", "i": "⬇", "f": "Pone la imagen o forma seleccionada detrás de las demás."},
+            {"id": "panel_seleccion", "n": "Panel de selección", "i": "📋", "f": "Muestra la lista de todos los objetos de la hoja para elegirlos, ocultarlos u ordenarlos."},
+            {"id": "alinear_objetos", "n": "Alinear", "i": "⫼", "f": "Alinea varias formas o imágenes entre sí (a la izquierda, centradas, arriba…)."},
+            {"id": "agrupar_objetos", "n": "Agrupar", "i": "⧉", "f": "Une varias formas para moverlas como si fueran una sola."},
+            {"id": "girar", "n": "Girar", "i": "⟳", "f": "Rota o voltea la forma o imagen seleccionada."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "formulas",
+      "nombre": "Fórmulas",
+      "icono": "ƒx",
+      "grupos": [
+        {
+          "nombre": "Biblioteca de funciones",
+          "herramientas": [
+            {"id": "insertar_funcion", "n": "Insertar función", "i": "fx", "g": 1, "a": "Mayús+F3", "f": "Abre un asistente para buscar una función y completar sus datos paso a paso."},
+            {"id": "f_autosuma", "n": "Autosuma", "i": "Σ", "g": 1, "f": "Inserta rápido SUMA, PROMEDIO, CONTAR, MAX o MIN."},
+            {"id": "usadas_recientemente", "n": "Usadas recientemente", "i": "🕘", "g": 1, "f": "Muestra las funciones que usaste hace poco."},
+            {"id": "financieras", "n": "Financieras", "i": "💰", "g": 1, "f": "Funciones de dinero: cuotas de préstamos, intereses, ahorro (PAGO, VF…)."},
+            {"id": "logicas", "n": "Lógicas", "i": "❓", "g": 1, "f": "Funciones que deciden según una condición (SI, Y, O…)."},
+            {"id": "texto_funciones", "n": "Texto", "i": "🔠", "g": 1, "f": "Funciones para trabajar con palabras (MAYUSC, MINUSC, CONCAT, IZQUIERDA…)."},
+            {"id": "fecha_hora", "n": "Fecha y hora", "i": "🕒", "g": 1, "f": "Funciones de fechas y horas (HOY, AHORA, DIA, MES, AÑO…)."},
+            {"id": "busqueda_referencia", "n": "Búsqueda y referencia", "i": "🔎", "g": 1, "f": "Funciones para buscar datos en una tabla (BUSCARV, BUSCARX, COINCIDIR…)."},
+            {"id": "matematicas", "n": "Matemáticas y trigonométricas", "i": "θ", "g": 1, "f": "Funciones de cálculo (SUMA, REDONDEAR, SUMAR.SI, ENTERO…)."},
+            {"id": "mas_funciones", "n": "Más funciones", "i": "⋯", "g": 1, "f": "Otras categorías: Estadísticas (PROMEDIO, CONTAR, CONTAR.SI…), Información, Ingeniería…"}
+          ]
+        },
+        {
+          "nombre": "Nombres definidos",
+          "herramientas": [
+            {"id": "administrador_nombres", "n": "Administrador de nombres", "i": "🏷️", "g": 1, "a": "Ctrl+F3", "f": "Muestra, edita y borra los nombres que les pusiste a celdas o rangos."},
+            {"id": "asignar_nombre", "n": "Asignar nombre", "i": "✏️", "f": "Le pone un nombre a una celda o rango (por ejemplo «Precios») para usarlo en fórmulas."},
+            {"id": "utilizar_formula", "n": "Utilizar en la fórmula", "i": "↪", "f": "Escribe dentro de la fórmula un nombre que ya definiste."},
+            {"id": "crear_seleccion", "n": "Crear desde la selección", "i": "▤", "f": "Crea nombres automáticamente usando los títulos de las filas o columnas."}
+          ]
+        },
+        {
+          "nombre": "Auditoría de fórmulas",
+          "herramientas": [
+            {"id": "rastrear_precedentes", "n": "Rastrear precedentes", "i": "⇠●", "f": "Dibuja flechas desde las celdas que usa la fórmula seleccionada."},
+            {"id": "rastrear_dependientes", "n": "Rastrear dependientes", "i": "●⇢", "f": "Dibuja flechas hacia las fórmulas que usan la celda seleccionada."},
+            {"id": "quitar_flechas", "n": "Quitar flechas", "i": "✖", "f": "Borra las flechas de rastreo de la hoja."},
+            {"id": "mostrar_formulas", "n": "Mostrar fórmulas", "i": "𝑓", "f": "Muestra en cada celda la fórmula escrita en lugar de su resultado."},
+            {"id": "comprobacion_errores", "n": "Comprobación de errores", "i": "⚠️", "f": "Revisa la hoja buscando fórmulas con errores."},
+            {"id": "evaluar_formula", "n": "Evaluar fórmula", "i": "🔬", "f": "Calcula la fórmula paso a paso para descubrir dónde falla."},
+            {"id": "ventana_inspeccion", "n": "Ventana Inspección", "i": "👁️", "g": 1, "f": "Vigila el valor de algunas celdas mientras trabajás en otra parte del libro."}
+          ]
+        },
+        {
+          "nombre": "Cálculo",
+          "herramientas": [
+            {"id": "opciones_calculo", "n": "Opciones para el cálculo", "i": "⚙️", "g": 1, "f": "Elige si Excel recalcula las fórmulas solo (automático) o cuando vos lo pedís (manual)."},
+            {"id": "calcular_ahora", "n": "Calcular ahora", "i": "🧮", "a": "F9", "f": "Recalcula todas las fórmulas del libro (útil en cálculo manual)."},
+            {"id": "calcular_hoja", "n": "Calcular hoja", "i": "📄", "a": "Mayús+F9", "f": "Recalcula solo las fórmulas de la hoja actual."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "datos",
+      "nombre": "Datos",
+      "icono": "🗃️",
+      "grupos": [
+        {
+          "nombre": "Obtener y transformar datos",
+          "herramientas": [
+            {"id": "obtener_datos", "n": "Obtener datos", "i": "📥", "g": 1, "f": "Importa datos desde otros archivos, bases de datos o servicios."},
+            {"id": "desde_texto", "n": "Desde el texto/CSV", "i": "📃", "f": "Importa los datos de un archivo .txt o .csv (valores separados por comas)."}
+          ]
+        },
+        {
+          "nombre": "Consultas y conexiones",
+          "herramientas": [
+            {"id": "actualizar_todo", "n": "Actualizar todo", "i": "🔄", "g": 1, "f": "Vuelve a traer los datos importados para que estén al día."}
+          ]
+        },
+        {
+          "nombre": "Ordenar y filtrar",
+          "herramientas": [
+            {"id": "ordenar_az", "n": "Ordenar de A a Z", "i": "A↓Z", "e": 0, "f": "Ordena de menor a mayor: de la A a la Z o del número más chico al más grande."},
+            {"id": "ordenar_za", "n": "Ordenar de Z a A", "i": "Z↓A", "e": 0, "f": "Ordena de mayor a menor: de la Z a la A o del número más grande al más chico."},
+            {"id": "ordenar", "n": "Ordenar", "i": "⇅", "g": 1, "f": "Abre un cuadro para ordenar por varias columnas a la vez (por ejemplo, curso y luego apellido)."},
+            {"id": "filtro", "n": "Filtro", "i": "⏷", "g": 1, "f": "Pone flechas en los encabezados para mostrar solo las filas que cumplen lo que elijas."},
+            {"id": "borrar_filtro", "n": "Borrar", "i": "🚫", "f": "Quita los filtros aplicados y vuelve a mostrar todas las filas."},
+            {"id": "volver_aplicar", "n": "Volver a aplicar", "i": "↻", "f": "Aplica otra vez el filtro después de cambiar los datos."},
+            {"id": "avanzadas", "n": "Avanzadas", "i": "🧪", "f": "Filtra con criterios complejos escritos en otro rango de la hoja."}
+          ]
+        },
+        {
+          "nombre": "Herramientas de datos",
+          "herramientas": [
+            {"id": "texto_columnas", "n": "Texto en columnas", "i": "⫴", "g": 1, "f": "Separa el contenido de una celda en varias columnas (por ejemplo, «Pérez, Ana» en apellido y nombre)."},
+            {"id": "relleno_rapido", "n": "Relleno rápido", "i": "⚡", "e": 0, "f": "Completa una columna copiando el patrón de los ejemplos que escribiste."},
+            {"id": "quitar_duplicados", "n": "Quitar duplicados", "i": "♊", "e": 0, "f": "Borra las filas repetidas y deja una sola de cada una."},
+            {"id": "validacion", "n": "Validación de datos", "i": "✅", "e": 0, "f": "Limita lo que se puede escribir en una celda: solo ciertos números, fechas o una lista desplegable."},
+            {"id": "consolidar", "n": "Consolidar", "i": "🧩", "e": 0, "f": "Junta y resume en un solo lugar datos de varios rangos u hojas."}
+          ]
+        },
+        {
+          "nombre": "Previsión",
+          "herramientas": [
+            {"id": "analisis_hipotesis", "n": "Análisis de hipótesis", "i": "🤔", "g": 1, "f": "Prueba qué pasaría con otros valores: Buscar objetivo, Administrador de escenarios, Tabla de datos."},
+            {"id": "hoja_prevision", "n": "Hoja de previsión", "i": "🔮", "g": 1, "f": "Crea un pronóstico hacia el futuro a partir de datos con fechas."}
+          ]
+        },
+        {
+          "nombre": "Esquema",
+          "herramientas": [
+            {"id": "agrupar", "n": "Agrupar", "i": "[+]", "g": 1, "f": "Agrupa filas o columnas para contraerlas y expandirlas con los botones − y +."},
+            {"id": "desagrupar", "n": "Desagrupar", "i": "[−]", "g": 1, "f": "Quita la agrupación de filas o columnas."},
+            {"id": "subtotal", "n": "Subtotal", "i": "Σ…", "g": 1, "f": "Inserta subtotales automáticos por grupo (por ejemplo, el total de cada vendedor)."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revisar",
+      "nombre": "Revisar",
+      "icono": "✔️",
+      "grupos": [
+        {
+          "nombre": "Revisión",
+          "herramientas": [
+            {"id": "ortografia", "n": "Ortografía", "i": "ABC✓", "g": 1, "a": "F7", "f": "Revisa si hay palabras mal escritas en la hoja."},
+            {"id": "sinonimos", "n": "Sinónimos", "i": "📖", "f": "Propone palabras con un significado parecido."},
+            {"id": "estadisticas_libro", "n": "Estadísticas del libro", "i": "🔢", "f": "Muestra cuántas hojas, celdas con datos, fórmulas, gráficos, etc. tiene el libro."}
+          ]
+        },
+        {
+          "nombre": "Accesibilidad",
+          "herramientas": [
+            {"id": "comprobar_accesibilidad", "n": "Comprobar accesibilidad", "i": "♿", "g": 1, "f": "Revisa si el libro es fácil de leer para personas con discapacidad (texto alternativo, contraste…)."}
+          ]
+        },
+        {
+          "nombre": "Idioma",
+          "herramientas": [
+            {"id": "traducir", "n": "Traducir", "i": "🌐", "g": 1, "f": "Traduce el texto seleccionado a otro idioma."}
+          ]
+        },
+        {
+          "nombre": "Comentarios",
+          "herramientas": [
+            {"id": "nuevo_comentario", "n": "Nuevo comentario", "i": "💬", "g": 1, "f": "Agrega un comentario en la celda para conversar con otras personas."},
+            {"id": "eliminar_comentario", "n": "Eliminar comentario", "i": "🗑️", "f": "Borra el comentario de la celda seleccionada."},
+            {"id": "comentario_anterior", "n": "Comentario anterior", "i": "◀", "f": "Salta al comentario anterior del libro."},
+            {"id": "comentario_siguiente", "n": "Comentario siguiente", "i": "▶", "f": "Salta al siguiente comentario del libro."},
+            {"id": "mostrar_comentarios", "n": "Mostrar comentarios", "i": "🗨️", "g": 1, "f": "Abre un panel con todos los comentarios del libro."}
+          ]
+        },
+        {
+          "nombre": "Notas",
+          "herramientas": [
+            {"id": "notas", "n": "Notas", "i": "📝", "g": 1, "f": "Agrega o muestra notas: aclaraciones simples en una celda, sin respuestas."}
+          ]
+        },
+        {
+          "nombre": "Proteger",
+          "herramientas": [
+            {"id": "proteger_hoja", "n": "Proteger hoja", "i": "🔒", "g": 1, "f": "Impide que se modifiquen las celdas bloqueadas de la hoja (se puede poner contraseña)."},
+            {"id": "proteger_libro", "n": "Proteger libro", "i": "🔐", "g": 1, "f": "Impide agregar, borrar, mover, renombrar u ocultar hojas del libro."},
+            {"id": "permitir_rangos", "n": "Permitir editar rangos", "i": "🔓", "g": 1, "f": "Elige qué celdas se pueden modificar aunque la hoja esté protegida."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vista",
+      "nombre": "Vista",
+      "icono": "👁️",
+      "grupos": [
+        {
+          "nombre": "Vistas de libro",
+          "herramientas": [
+            {"id": "vista_normal", "n": "Normal", "i": "▦", "g": 1, "f": "La vista habitual para trabajar en la hoja."},
+            {"id": "salto_pagina", "n": "Vista previa de salto de página", "i": "📐", "g": 1, "f": "Muestra con líneas azules dónde empieza y termina cada página impresa."},
+            {"id": "diseno_pagina", "n": "Diseño de página", "i": "📄", "g": 1, "f": "Muestra la hoja como quedará impresa, con márgenes, encabezado y pie."},
+            {"id": "vistas_personalizadas", "n": "Vistas personalizadas", "i": "💾", "g": 1, "f": "Guarda una configuración de vista para volver a ella cuando quieras."}
+          ]
+        },
+        {
+          "nombre": "Mostrar",
+          "herramientas": [
+            {"id": "regla", "n": "Regla", "i": "📏", "f": "Muestra u oculta la regla (se ve en la vista Diseño de página)."},
+            {"id": "cuadricula_ver", "n": "Líneas de cuadrícula", "i": "▦", "f": "Muestra u oculta en pantalla las líneas grises que separan las celdas."},
+            {"id": "barra_formulas", "n": "Barra de fórmulas", "i": "fx", "f": "Muestra u oculta la barra donde se ve y se edita el contenido de la celda."},
+            {"id": "encabezados_ver", "n": "Encabezados", "i": "A1", "f": "Muestra u oculta en pantalla las letras de las columnas y los números de las filas."}
+          ]
+        },
+        {
+          "nombre": "Zoom",
+          "herramientas": [
+            {"id": "zoom", "n": "Zoom", "i": "🔍", "g": 1, "f": "Elige el porcentaje de acercamiento de la hoja."},
+            {"id": "zoom_100", "n": "100%", "i": "100", "g": 1, "f": "Vuelve el zoom al tamaño normal."},
+            {"id": "ampliar_seleccion", "n": "Ampliar selección", "i": "⛶", "g": 1, "f": "Acerca la vista para que el rango seleccionado ocupe toda la ventana."}
+          ]
+        },
+        {
+          "nombre": "Ventana",
+          "herramientas": [
+            {"id": "nueva_ventana", "n": "Nueva ventana", "i": "🗗", "g": 1, "f": "Abre otra ventana del mismo libro para ver dos partes a la vez."},
+            {"id": "organizar_todo", "n": "Organizar todo", "i": "⊟", "g": 1, "f": "Acomoda en la pantalla todas las ventanas abiertas, una al lado de la otra."},
+            {"id": "inmovilizar", "n": "Inmovilizar", "i": "❄️", "g": 1, "f": "Deja fijas algunas filas o columnas (por ejemplo, los encabezados) mientras bajás por la hoja."},
+            {"id": "dividir", "n": "Dividir", "i": "⊞", "f": "Divide la ventana en partes que se desplazan por separado."},
+            {"id": "ocultar_ventana", "n": "Ocultar", "i": "🙈", "f": "Oculta la ventana del libro actual."},
+            {"id": "ver_paralelo", "n": "Ver en paralelo", "i": "⫿", "f": "Muestra dos libros uno al lado del otro para compararlos."}
+          ]
+        },
+        {
+          "nombre": "Macros",
+          "herramientas": [
+            {"id": "macros", "n": "Macros", "i": "⏺️", "g": 1, "f": "Graba o ejecuta macros: series de pasos que Excel repite automáticamente."}
+          ]
+        }
+      ]
+    }
+  ],
+  "problemas": [
+    {"c": "inicio", "h": "negrita", "t": "El título «Lista de notas» no se distingue del resto. Querés que se vea con letras más gruesas para resaltarlo."},
+    {"c": "inicio", "h": "combinar_centrar", "t": "El título está en A1, pero querés que quede en una sola celda grande y centrado arriba de toda la tabla, de A1 a F1."},
+    {"c": "inicio", "h": "ajustar_texto", "t": "Escribiste una observación larga en una celda y se sale hacia la derecha. Querés que se vea en varias líneas dentro de la misma celda."},
+    {"c": "inicio", "h": "color_relleno", "t": "Querés pintar de amarillo el fondo de las celdas de los encabezados."},
+    {"c": "inicio", "h": "color_fuente", "t": "Querés que los nombres de los alumnos ausentes se escriban con letras rojas."},
+    {"c": "inicio", "h": "bordes", "t": "Al imprimir, la tabla sale sin líneas que separen las celdas. Querés dibujar las líneas de la tabla."},
+    {"c": "inicio", "h": "porcentual", "t": "En la columna Asistencia tenés 0,85 y querés que se vea como 85 %."},
+    {"c": "inicio", "h": "contabilidad", "t": "La columna Precio tiene números sueltos y querés que se vean como dinero, con el símbolo de la moneda."},
+    {"c": "inicio", "h": "formato_condicional", "t": "Querés que las notas menores a 6 se pinten de rojo solas, y que se actualicen si la nota cambia."},
+    {"c": "inicio", "h": ["autosuma", "f_autosuma"], "t": "Necesitás el total de una columna de montos rápido, sin escribir la fórmula a mano."},
+    {"c": "inicio", "h": "copiar_formato", "t": "Le diste color, bordes y negrita a una celda, y querés aplicar ese mismo formato a otras celdas sin hacerlo de nuevo."},
+    {"c": "inicio", "h": "buscar_seleccionar", "t": "La lista tiene 500 filas y necesitás encontrar en qué fila aparece el apellido «Benítez»."},
+    {"c": "inicio", "h": "disminuir_decimales", "t": "Los promedios se ven como 7,3333333 y querés que se vean con un solo decimal."},
+    {"c": "inicio", "h": "insertar_celdas", "t": "Te olvidaste de un alumno en el medio de la lista y necesitás agregar una fila nueva entre dos filas."},
+    {"c": "inicio", "h": "cursiva", "t": "Querés que los nombres científicos de las plantas se vean con letra inclinada."},
+    {"c": "inicio", "h": "orientacion", "t": "Los encabezados son largos y las columnas angostas. Querés girar el texto de los encabezados en diagonal."},
+    {"c": "insertar", "h": "grafico_columnas", "t": "Querés comparar con barras cuántos alumnos aprobaron en cada curso."},
+    {"c": "insertar", "h": "grafico_circular", "t": "Querés mostrar qué porcentaje del presupuesto se usa en cada gasto, como porciones de una torta."},
+    {"c": "insertar", "h": "grafico_lineas", "t": "Querés mostrar cómo cambió la temperatura día a día durante el mes."},
+    {"c": "insertar", "h": "tabla_dinamica", "t": "Tenés 2000 ventas anotadas y querés un resumen con el total vendido por cada vendedor."},
+    {"c": "insertar", "h": "imagenes", "t": "Querés agregar el logo del colegio arriba de la planilla."},
+    {"c": "insertar", "h": "formas", "t": "Querés dibujar una flecha que señale el total para que nadie lo pase por alto."},
+    {"c": "insertar", "h": "vinculo", "t": "Querés que al hacer clic en una celda se abra la página web del colegio."},
+    {"c": "insertar", "h": "simbolo", "t": "Necesitás escribir el símbolo de grado (°) y no lo encontrás en tu teclado."},
+    {"c": "insertar", "h": "mini_linea", "t": "Querés ver, en la celda de al lado de cada alumno, un pequeño gráfico con la evolución de sus notas."},
+    {"c": "insertar", "h": ["encabezado_pie"], "t": "Querés que cada hoja impresa muestre abajo el número de página."},
+    {"c": "insertar", "h": "cuadro_texto", "t": "Querés escribir una aclaración dentro de un recuadro que puedas mover libremente sobre la hoja."},
+    {"c": "insertar", "h": "smartart", "t": "Querés armar el organigrama de la escuela con cuadros conectados entre sí."},
+    {"c": "insertar", "h": ["comentario", "nuevo_comentario"], "t": "Querés dejarle una pregunta a tu compañero en una celda para que te responda ahí mismo."},
+    {"c": "insertar", "h": "segmentacion", "t": "Querés agregar botones para filtrar la tabla por curso con un solo clic."},
+    {"c": "disposicion", "h": "orientacion_pagina", "t": "La tabla tiene muchas columnas y no entra al imprimir. Querés imprimir la hoja acostada (horizontal)."},
+    {"c": "disposicion", "h": "margenes", "t": "Querés achicar el espacio en blanco que queda alrededor de la hoja impresa."},
+    {"c": "disposicion", "h": "tamano_papel", "t": "En la impresora hay hojas tamaño Oficio y querés configurar la planilla para ese papel."},
+    {"c": "disposicion", "h": "area_impresion", "t": "Solo querés imprimir el rango A1:D20, no toda la hoja."},
+    {"c": "disposicion", "h": "imprimir_titulos", "t": "La lista ocupa 3 páginas y querés que la fila de encabezados se repita arriba de cada página impresa."},
+    {"c": "disposicion", "h": "saltos", "t": "Querés que la tabla del segundo trimestre empiece en una página nueva al imprimir."},
+    {"c": "disposicion", "h": ["ancho", "escala"], "t": "Querés que todas las columnas entren en una sola página a lo ancho cuando imprimís."},
+    {"c": "disposicion", "h": "cuadricula_imprimir", "t": "Querés que las líneas grises de la cuadrícula salgan en el papel, sin tener que dibujar bordes."},
+    {"c": "disposicion", "h": "temas", "t": "Querés cambiar de una sola vez los colores y las fuentes de todo el libro por un diseño combinado."},
+    {"c": "disposicion", "h": "fondo", "t": "Querés poner una imagen de fondo detrás de las celdas para decorar la hoja en la pantalla."},
+    {"c": "disposicion", "h": "enviar_atras", "t": "Una forma tapa el texto de una imagen y querés mandar la forma por detrás."},
+    {"c": "disposicion", "h": "agrupar_objetos", "t": "Tenés tres formas que arman un dibujo y querés moverlas juntas, como si fueran una sola."},
+    {"c": "formulas", "h": "insertar_funcion", "t": "Necesitás una función pero no recordás cómo se escribe. Querés un asistente que te ayude a completarla."},
+    {"c": "formulas", "h": "mostrar_formulas", "t": "La profe quiere ver qué fórmulas usaste en cada celda, en lugar de los resultados."},
+    {"c": "formulas", "h": "rastrear_precedentes", "t": "Un resultado está mal y querés ver, con flechas, de qué celdas toma los datos esa fórmula."},
+    {"c": "formulas", "h": "rastrear_dependientes", "t": "Vas a borrar una celda y antes querés ver qué fórmulas la están usando."},
+    {"c": "formulas", "h": "evaluar_formula", "t": "Una fórmula larga da error y querés ver su cálculo paso a paso para encontrar la falla."},
+    {"c": "formulas", "h": "asignar_nombre", "t": "Querés llamar «Precios» al rango B2:B50 para poder escribir =SUMA(Precios)."},
+    {"c": "formulas", "h": "logicas", "t": "Querés usar la función SI y la buscás dentro de su categoría en la biblioteca de funciones."},
+    {"c": "formulas", "h": "fecha_hora", "t": "Querés insertar la función HOY y la buscás dentro de su categoría."},
+    {"c": "formulas", "h": "busqueda_referencia", "t": "Querés insertar la función BUSCARV y la buscás dentro de su categoría."},
+    {"c": "formulas", "h": "texto_funciones", "t": "Querés insertar la función MAYUSC y la buscás dentro de su categoría."},
+    {"c": "formulas", "h": "calcular_ahora", "t": "El libro está en cálculo manual y los resultados no se actualizan. Querés recalcular todo ya."},
+    {"c": "formulas", "h": "comprobacion_errores", "t": "Querés que Excel revise la hoja y te muestre las fórmulas que tienen errores."},
+    {"c": "formulas", "h": "ventana_inspeccion", "t": "Querés ver todo el tiempo el valor del total, que está en otra hoja, mientras cambiás datos."},
+    {"c": "datos", "h": ["filtro", "ordenar_filtrar"], "t": "Querés ver solo los alumnos del 2do Año A y ocultar el resto de las filas por un momento."},
+    {"c": "datos", "h": "quitar_duplicados", "t": "La lista tiene alumnos repetidos y querés dejar uno solo de cada uno."},
+    {"c": "datos", "h": "texto_columnas", "t": "En la columna A dice «Pérez, Ana» y querés separar el apellido y el nombre en dos columnas."},
+    {"c": "datos", "h": "validacion", "t": "Querés que en la columna Nota solo se puedan escribir números del 1 al 5."},
+    {"c": "datos", "h": "validacion", "t": "Querés que la celda Turno tenga una lista desplegable con las opciones Mañana y Tarde."},
+    {"c": "datos", "h": "ordenar", "t": "Querés ordenar la lista por curso y, dentro de cada curso, por apellido."},
+    {"c": "datos", "h": ["ordenar_za", "ordenar_filtrar"], "t": "Querés ver primero las notas más altas, ordenadas de mayor a menor."},
+    {"c": "datos", "h": ["ordenar_az", "ordenar_filtrar"], "t": "Querés ordenar la lista de alumnos alfabéticamente por apellido, de la A a la Z."},
+    {"c": "datos", "h": "subtotal", "t": "Querés que aparezca automáticamente el total de ventas de cada vendedor debajo de su grupo de filas."},
+    {"c": "datos", "h": "agrupar", "t": "Querés poder ocultar y mostrar con un botón «−/+» las filas con el detalle de enero."},
+    {"c": "datos", "h": "relleno_rapido", "t": "Escribiste en mayúsculas el nombre de dos alumnos en una columna nueva y querés que Excel complete el resto copiando ese patrón."},
+    {"c": "datos", "h": ["desde_texto", "obtener_datos"], "t": "Te pasaron un archivo .csv con datos y querés traerlo a Excel."},
+    {"c": "datos", "h": "analisis_hipotesis", "t": "Querés saber qué nota te hace falta en el último examen para llegar a promedio 7 (con Buscar objetivo)."},
+    {"c": "datos", "h": ["borrar_filtro", "ordenar_filtrar"], "t": "Filtraste la tabla y ahora querés volver a ver todas las filas."},
+    {"c": "revisar", "h": "ortografia", "t": "Antes de entregar, querés revisar si hay palabras mal escritas en la hoja."},
+    {"c": "revisar", "h": "proteger_hoja", "t": "Querés que tus compañeros no puedan modificar las fórmulas de la hoja."},
+    {"c": "revisar", "h": "proteger_libro", "t": "Querés impedir que alguien borre o agregue hojas al libro."},
+    {"c": "revisar", "h": "permitir_rangos", "t": "La hoja va a estar protegida, pero querés que la columna Nota se pueda seguir completando."},
+    {"c": "revisar", "h": ["nuevo_comentario", "comentario"], "t": "Querés hacerle una pregunta a la profe sobre un dato, escrita en esa misma celda."},
+    {"c": "revisar", "h": "mostrar_comentarios", "t": "Querés ver en un panel todos los comentarios del libro."},
+    {"c": "revisar", "h": "sinonimos", "t": "Escribiste «bueno» muchas veces y buscás otra palabra que signifique lo mismo."},
+    {"c": "revisar", "h": "traducir", "t": "Los encabezados están en inglés y querés pasarlos al español."},
+    {"c": "revisar", "h": "comprobar_accesibilidad", "t": "Querés revisar si tu planilla es fácil de leer para una persona con baja visión."},
+    {"c": "revisar", "h": "notas", "t": "Querés dejar una aclaración simple en una celda, sin que sea una conversación."},
+    {"c": "revisar", "h": "estadisticas_libro", "t": "Querés saber cuántas hojas y cuántas fórmulas tiene el libro."},
+    {"c": "vista", "h": "inmovilizar", "t": "Al bajar por la lista dejás de ver los encabezados. Querés que la primera fila quede siempre fija."},
+    {"c": "vista", "h": "cuadricula_ver", "t": "Querés ocultar en la pantalla las líneas grises entre celdas para que la hoja se vea más limpia."},
+    {"c": "vista", "h": "salto_pagina", "t": "Querés ver en la pantalla dónde se corta cada página impresa."},
+    {"c": "vista", "h": "diseno_pagina", "t": "Querés ver la hoja como quedará impresa, con sus márgenes y el encabezado."},
+    {"c": "vista", "h": "zoom_100", "t": "Acercaste mucho la hoja y querés volver al tamaño normal con un solo clic."},
+    {"c": "vista", "h": "ampliar_seleccion", "t": "Querés que la tabla que seleccionaste ocupe toda la pantalla."},
+    {"c": "vista", "h": "barra_formulas", "t": "Desapareció la barra donde se ve la fórmula de la celda y querés volver a mostrarla."},
+    {"c": "vista", "h": "encabezados_ver", "t": "Querés ocultar en la pantalla las letras de las columnas y los números de las filas."},
+    {"c": "vista", "h": "dividir", "t": "Querés ver al mismo tiempo el principio y el final de una lista larga, en dos paneles separados."},
+    {"c": "vista", "h": "ver_paralelo", "t": "Querés comparar dos libros poniéndolos uno al lado del otro."},
+    {"c": "vista", "h": "nueva_ventana", "t": "Querés abrir el mismo libro en otra ventana para ver dos de sus hojas a la vez."},
+    {"c": "vista", "h": "macros", "t": "Querés grabar una serie de pasos para que Excel los repita automáticamente."}
+  ]
+}

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="eq-leccion" content="{&quot;modulo&quot;:&quot;herramientas&quot;,&quot;tema&quot;:&quot;Herramientas de Excel&quot;,&quot;tema_descripcion&quot;:&quot;Aprendé dónde está cada herramienta de las cintas de Excel, para qué sirve y cuándo usarla.&quot;,&quot;tema_icono&quot;:&quot;🧰&quot;,&quot;tema_color&quot;:&quot;#217346&quot;,&quot;unidad&quot;:&quot;Cinta Inicio&quot;,&quot;unidad_orden&quot;:1,&quot;unidad_icono&quot;:&quot;🏠&quot;,&quot;unidad_descripcion&quot;:&quot;Grupos y herramientas de la cinta Inicio.&quot;,&quot;titulo&quot;:&quot;Problemas prácticos · Inicio&quot;,&quot;descripcion&quot;:&quot;Problemas prácticos — cinta Inicio.&quot;,&quot;icono&quot;:&quot;🛠️&quot;,&quot;orden&quot;:3,&quot;xp&quot;:150}">
+<title>Excel Quest - Problemas prácticos · Inicio</title>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;background:#0d0d1a;color:#e8eaf0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.45;}
+.eqh-wrap{max-width:1100px;margin:0 auto;padding:66px 16px 90px;}
+.eqh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.eqh-title{font-size:22px;font-weight:800;margin:0;}
+.eqh-sub{color:#9a9ab8;font-size:14px;margin:4px 0 0;}
+.eqh-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);}
+.eqh-card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:18px;margin-bottom:16px;}
+.eqh-steps{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:0;list-style:none;}
+.eqh-steps li{font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.25);color:#b9f6ca;}
+.eqh-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:14px;border:none;cursor:pointer;font-size:15px;font-weight:800;font-family:inherit;background:linear-gradient(135deg,#00e676,#00bfa5);color:#04140c;}
+.eqh-btn:focus-visible,.eqh-opt:focus-visible,.rb-tool:focus-visible,.rb-tab:focus-visible{outline:3px solid #ffd740;outline-offset:2px;}
+.eqh-btn.sec{background:rgba(255,255,255,0.09);color:#e8eaf0;border:1px solid rgba(255,255,255,0.18);}
+.eqh-progress{height:8px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin:4px 0 16px;}
+.eqh-progress>div{height:100%;background:linear-gradient(90deg,#00e676,#40c4ff);transition:width .3s;}
+.eqh-q{font-size:19px;font-weight:700;margin:0 0 6px;}
+.eqh-qhint{color:#9a9ab8;font-size:14px;margin:0 0 14px;}
+.eqh-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;background:#fff;color:#1f1f1f;font-weight:700;margin:4px 0 12px;}
+.eqh-chip .ic{min-width:26px;text-align:center;}
+.eqh-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+@media (max-width:640px){.eqh-opts{grid-template-columns:1fr;}}
+.eqh-opt{text-align:left;padding:13px 15px;border-radius:14px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#e8eaf0;font-size:15px;font-family:inherit;cursor:pointer;line-height:1.35;}
+.eqh-opt:hover:not(:disabled){background:rgba(255,255,255,0.12);}
+.eqh-opt.ok{background:rgba(0,230,118,0.18);border-color:#00e676;}
+.eqh-opt.bad{background:rgba(255,64,129,0.18);border-color:#ff4081;}
+.eqh-opt:disabled{cursor:default;}
+.eqh-fb{margin-top:16px;padding:14px 16px;border-radius:14px;font-size:15px;}
+.eqh-fb.ok{background:rgba(0,230,118,0.12);border:1px solid rgba(0,230,118,0.4);}
+.eqh-fb.bad{background:rgba(255,64,129,0.1);border:1px solid rgba(255,64,129,0.4);}
+.eqh-fb b{color:#fff;}
+.eqh-fb .ruta{display:inline-block;margin:4px 0;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,0.1);font-weight:700;}
+.eqh-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap;}
+.eqh-prob{font-size:18px;line-height:1.5;padding:14px 16px;border-left:4px solid #ffd740;background:rgba(255,215,64,0.07);border-radius:0 14px 14px 0;margin-bottom:14px;}
+.eqh-paso{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#40c4ff;margin-bottom:6px;}
+
+/* Cinta de opciones (esquema simplificado) */
+.ribbon{background:#f3f3f3;color:#1f1f1f;border-radius:14px;overflow:hidden;border:1px solid #c8c8c8;box-shadow:0 10px 30px rgba(0,0,0,0.35);}
+.rb-tabs{display:flex;gap:2px;background:#217346;padding:6px 8px 0;overflow-x:auto;}
+.rb-tab{border:none;background:transparent;color:#e7f4ec;font-family:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap;}
+.rb-tab.on{background:#f3f3f3;color:#185c37;font-weight:800;}
+.rb-tab:not(.on):hover{background:rgba(255,255,255,0.15);}
+.rb-body{position:relative;display:flex;align-items:stretch;overflow-x:auto;padding:6px 4px 0;min-height:122px;}
+.rb-group{display:flex;flex-direction:column;border-right:1px solid #d0d0d0;padding:0 6px;flex:0 0 auto;}
+.rb-group:last-child{border-right:none;}
+.rb-tools{display:grid;grid-template-rows:repeat(3,28px);grid-auto-flow:column;grid-auto-columns:max-content;gap:2px 2px;align-items:center;}
+.rb-rows{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:88px;}
+.rb-row{display:flex;align-items:center;gap:2px;}
+.rb-gname{font-size:11px;color:#555;text-align:center;padding:4px 2px 6px;white-space:nowrap;}
+.rb-tool{display:flex;align-items:center;gap:5px;border:1px solid transparent;background:transparent;border-radius:5px;padding:2px 5px;height:28px;font-family:inherit;font-size:12px;color:#1f1f1f;cursor:pointer;white-space:nowrap;}
+.rb-tool:hover{background:#dcdcdc;border-color:#c4c4c4;}
+.rb-tool .ic{font-size:15px;min-width:18px;text-align:center;line-height:1;}
+.rb-tool.big{grid-row:1 / span 3;flex-direction:column;justify-content:center;height:88px;min-width:62px;max-width:92px;white-space:normal;text-align:center;line-height:1.1;gap:4px;}
+.rb-tool.big .ic{font-size:26px;}
+.rb-tool.box .boxv{display:inline-flex;justify-content:space-between;align-items:center;min-width:76px;background:#fff;border:1px solid #b9b9b9;border-radius:3px;padding:1px 4px;font-size:12px;}
+.rb-tool.box .boxv::after{content:"▾";color:#666;margin-left:6px;}
+.rb-tool.hit-ok{background:#c8f7d8;border-color:#1e9e50;box-shadow:0 0 0 2px #1e9e50;}
+.rb-tool.hit-bad{background:#ffd3df;border-color:#d81b60;box-shadow:0 0 0 2px #d81b60;}
+.rb-tool.sel{background:#cfe3ff;border-color:#4a8be8;}
+.ic.b{font-weight:900;font-family:Georgia,serif;}
+.ic.i{font-style:italic;font-family:Georgia,serif;font-weight:700;}
+.ic.u{text-decoration:underline;font-family:Georgia,serif;font-weight:700;}
+.ic.rojo{font-weight:800;border-bottom:4px solid #e53935;line-height:.9;}
+.ic.amarillo{border-bottom:4px solid #fdd835;line-height:.9;}
+.rb-note{font-size:12px;color:#9a9ab8;margin-top:8px;}
+
+.eqh-info{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;}
+.eqh-info .big{font-size:34px;background:#fff;color:#1f1f1f;border-radius:14px;min-width:64px;height:64px;display:flex;align-items:center;justify-content:center;padding:0 8px;}
+.eqh-list details{border-top:1px solid rgba(255,255,255,0.08);padding:8px 0;}
+.eqh-list summary{cursor:pointer;font-weight:700;}
+.eqh-list ul{margin:8px 0 0;padding-left:20px;}
+.eqh-list li{margin:4px 0;font-size:14px;color:#c9c9de;}
+.eqh-list li b{color:#fff;}
+.eqh-score{font-size:46px;font-weight:900;margin:6px 0;}
+.eqh-stars{font-size:30px;letter-spacing:4px;}
+.eqh-repaso li{margin:6px 0;}
+.eqh-hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="eqh-wrap">
+  <div class="eqh-top">
+    <div>
+      <h1 class="eqh-title" id="eqh-titulo"></h1>
+      <p class="eqh-sub" id="eqh-subtitulo"></p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span class="eqh-pill" id="eqh-pill-paso">🔎 Explorar</span>
+      <span class="eqh-pill">⭐ <span id="eqh-pts">0</span></span>
+    </div>
+  </div>
+
+  <section id="eqh-explorar">
+    <div class="eqh-card">
+      <div style="font-weight:800;font-size:17px;margin-bottom:6px;">Antes de empezar: explorá la cinta</div>
+      <div id="eqh-intro" style="color:#c9c9de;font-size:15px;"></div>
+      <ul class="eqh-steps" id="eqh-pasos"></ul>
+    </div>
+    <div id="eqh-ribbon-explorar"></div>
+    <p class="rb-note" id="eqh-nota-cinta"></p>
+    <div class="eqh-card" id="eqh-info" style="margin-top:14px;">
+      <div style="color:#9a9ab8;">👆 Tocá cualquier herramienta de la cinta para ver cómo se llama, dónde está y para qué sirve.</div>
+    </div>
+    <div class="eqh-card eqh-list" id="eqh-lista"></div>
+    <div class="eqh-actions"><button class="eqh-btn" id="eqh-empezar" type="button">▶ Empezar</button></div>
+  </section>
+
+  <section id="eqh-juego" class="eqh-hidden">
+    <div style="display:flex;justify-content:space-between;font-size:13px;color:#9a9ab8;">
+      <span id="eqh-contador"></span><span id="eqh-tipo"></span>
+    </div>
+    <div class="eqh-progress"><div id="eqh-barra" style="width:0%"></div></div>
+    <div class="eqh-card" id="eqh-pregunta"></div>
+  </section>
+
+  <section id="screen-final" class="eqh-hidden">
+    <div class="eqh-card" style="text-align:center;">
+      <div class="eqh-stars" id="eqh-estrellas"></div>
+      <div class="eqh-score" id="final-score">0</div>
+      <div id="eqh-resumen" style="color:#c9c9de;"></div>
+    </div>
+    <div class="eqh-card" id="eqh-repaso"></div>
+  </section>
+</div>
+
+<script>
+var CONFIG = {"modo":"problemas","cinta":"inicio","xp":150,"preguntas":8,"titulo":"Problemas prácticos · Inicio","subtitulo":"Herramientas de Excel · Cinta Inicio","intro":"Vas a leer situaciones reales de trabajo con Excel. En cada una tenés que elegir qué herramienta de la cinta Inicio la resuelve y después encontrarla en la cinta.","pasos":["1. Leé el problema","2. Elegí la herramienta","3. Hacé clic en ella en la cinta"]};
+var DATOS = {"cintas":[{"id":"inicio","nombre":"Inicio","icono":"🏠","grupos":[{"nombre":"Portapapeles","herramientas":[{"id":"pegar","n":"Pegar","i":"📋","g":1,"a":"Ctrl+V","f":"Coloca en la celda seleccionada lo que copiaste o cortaste antes."},{"id":"cortar","n":"Cortar","i":"✂️","e":0,"a":"Ctrl+X","f":"Quita lo seleccionado de su lugar para pegarlo en otro sitio (sirve para mover)."},{"id":"copiar","n":"Copiar","i":"⧉","e":0,"a":"Ctrl+C","f":"Hace una copia de lo seleccionado para pegarla en otro lugar sin quitar el original."},{"id":"copiar_formato","n":"Copiar formato","i":"🖌️","e":0,"f":"Copia solo el formato de una celda (colores, fuente, bordes) para aplicarlo a otras celdas."}]},{"nombre":"Fuente","filas":[4,6],"herramientas":[{"id":"fuente","n":"Fuente","i":"Calibri","t":"cuadro","f":"Cambia el tipo de letra del texto (Calibri, Arial, Aptos…)."},{"id":"tamano_fuente","n":"Tamaño de fuente","i":"11","t":"cuadro","f":"Cambia el tamaño de la letra eligiendo un número."},{"id":"aumentar_fuente","n":"Aumentar tamaño de fuente","i":"A⁺","e":0,"f":"Agranda la letra un paso con cada clic."},{"id":"disminuir_fuente","n":"Disminuir tamaño de fuente","i":"A⁻","e":0,"f":"Achica la letra un paso con cada clic."},{"id":"negrita","n":"Negrita","i":"N","st":"b","e":0,"a":"Ctrl+N","f":"Pone el texto en trazo grueso para resaltarlo."},{"id":"cursiva","n":"Cursiva","i":"K","st":"i","e":0,"a":"Ctrl+K","f":"Inclina las letras hacia la derecha."},{"id":"subrayado","n":"Subrayado","i":"S","st":"u","e":0,"a":"Ctrl+S","f":"Dibuja una línea debajo del texto."},{"id":"bordes","n":"Bordes","i":"⊞","e":0,"f":"Dibuja líneas alrededor o dentro de las celdas, por ejemplo para marcar las líneas de una tabla."},{"id":"color_relleno","n":"Color de relleno","i":"🪣","st":"amarillo","e":0,"f":"Pinta el fondo de las celdas con un color."},{"id":"color_fuente","n":"Color de fuente","i":"A","st":"rojo","e":0,"f":"Cambia el color de las letras."}]},{"nombre":"Alineación","filas":[5,6],"herramientas":[{"id":"alinear_arriba","n":"Alinear en la parte superior","i":"⤒","e":0,"f":"Pone el contenido pegado al borde de arriba de la celda."},{"id":"alinear_medio","n":"Alinear en el medio","i":"⇕","e":0,"f":"Centra el contenido entre el borde de arriba y el de abajo de la celda."},{"id":"alinear_abajo","n":"Alinear en la parte inferior","i":"⤓","e":0,"f":"Pone el contenido pegado al borde de abajo de la celda."},{"id":"orientacion","n":"Orientación","i":"ab↗","e":0,"f":"Gira el texto en diagonal o lo pone en vertical dentro de la celda."},{"id":"ajustar_texto","n":"Ajustar texto","i":"↵","f":"Muestra un texto largo en varias líneas dentro de la misma celda."},{"id":"alinear_izquierda","n":"Alinear a la izquierda","i":"⇤","e":0,"f":"Pega el contenido al lado izquierdo de la celda."},{"id":"centrar","n":"Centrar","i":"⇹","e":0,"f":"Pone el contenido en el centro de la celda, a lo ancho."},{"id":"alinear_derecha","n":"Alinear a la derecha","i":"⇥","e":0,"f":"Pega el contenido al lado derecho de la celda."},{"id":"disminuir_sangria","n":"Disminuir sangría","i":"⇠","e":0,"f":"Acerca el contenido al borde de la celda."},{"id":"aumentar_sangria","n":"Aumentar sangría","i":"⇢","e":0,"f":"Aleja el contenido del borde de la celda (deja un espacio al comienzo)."},{"id":"combinar_centrar","n":"Combinar y centrar","i":"⇿","f":"Une varias celdas en una sola y centra su contenido (ideal para títulos de tablas)."}]},{"nombre":"Número","filas":[1,3,2],"herramientas":[{"id":"formato_numero","n":"Formato de número","i":"General","t":"cuadro","f":"Elige cómo se muestra un número: moneda, fecha, hora, porcentaje, texto…"},{"id":"contabilidad","n":"Formato de número de contabilidad","i":"$","e":0,"f":"Muestra los números como dinero, con el símbolo de la moneda alineado."},{"id":"porcentual","n":"Estilo porcentual","i":"%","e":0,"f":"Muestra el número como porcentaje: 0,25 se ve como 25 %."},{"id":"millares","n":"Estilo millares","i":"000","e":0,"f":"Agrega el separador de miles al número (por ejemplo 1.500.000)."},{"id":"aumentar_decimales","n":"Aumentar decimales","i":"+,0","e":0,"f":"Muestra más cifras después de la coma."},{"id":"disminuir_decimales","n":"Disminuir decimales","i":"−,0","e":0,"f":"Muestra menos cifras después de la coma (redondea lo que se ve)."}]},{"nombre":"Estilos","herramientas":[{"id":"formato_condicional","n":"Formato condicional","i":"🚦","g":1,"f":"Colorea celdas automáticamente según una regla, por ejemplo las notas menores a 6 en rojo."},{"id":"formato_tabla","n":"Dar formato como tabla","i":"▦","g":1,"f":"Convierte un rango en una tabla con colores alternados y filtros en los encabezados."},{"id":"estilos_celda","n":"Estilos de celda","i":"🎨","g":1,"f":"Aplica estilos ya preparados a una celda (Título, Bueno, Incorrecto, Neutral…)."}]},{"nombre":"Celdas","herramientas":[{"id":"insertar_celdas","n":"Insertar","i":"➕","f":"Agrega celdas, filas, columnas u hojas nuevas."},{"id":"eliminar_celdas","n":"Eliminar","i":"➖","f":"Quita celdas, filas, columnas u hojas, y corre las demás para ocupar el lugar."},{"id":"formato_celdas","n":"Formato","i":"▣","f":"Cambia el alto de las filas y el ancho de las columnas, oculta filas o columnas y más."}]},{"nombre":"Edición","herramientas":[{"id":"autosuma","n":"Autosuma","i":"Σ","f":"Suma rápido los números de arriba o de la izquierda. Su flecha ofrece también Promedio, Contar, Máx y Mín."},{"id":"rellenar","n":"Rellenar","i":"⬇","f":"Copia el contenido hacia abajo, a la derecha, etc., o continúa una serie."},{"id":"borrar","n":"Borrar","i":"🧽","f":"Borra lo que elijas de las celdas: todo, solo el formato, solo el contenido o los comentarios."},{"id":"ordenar_filtrar","n":"Ordenar y filtrar","i":"⇅","f":"Ordena los datos (A a Z, de mayor a menor) y activa los filtros."},{"id":"buscar_seleccionar","n":"Buscar y seleccionar","i":"🔍","a":"Ctrl+B","f":"Busca una palabra o un número en la hoja y permite reemplazarlo por otro."}]}]}],"problemas":[{"c":"inicio","h":"negrita","t":"El título «Lista de notas» no se distingue del resto. Querés que se vea con letras más gruesas para resaltarlo."},{"c":"inicio","h":"combinar_centrar","t":"El título está en A1, pero querés que quede en una sola celda grande y centrado arriba de toda la tabla, de A1 a F1."},{"c":"inicio","h":"ajustar_texto","t":"Escribiste una observación larga en una celda y se sale hacia la derecha. Querés que se vea en varias líneas dentro de la misma celda."},{"c":"inicio","h":"color_relleno","t":"Querés pintar de amarillo el fondo de las celdas de los encabezados."},{"c":"inicio","h":"color_fuente","t":"Querés que los nombres de los alumnos ausentes se escriban con letras rojas."},{"c":"inicio","h":"bordes","t":"Al imprimir, la tabla sale sin líneas que separen las celdas. Querés dibujar las líneas de la tabla."},{"c":"inicio","h":"porcentual","t":"En la columna Asistencia tenés 0,85 y querés que se vea como 85 %."},{"c":"inicio","h":"contabilidad","t":"La columna Precio tiene números sueltos y querés que se vean como dinero, con el símbolo de la moneda."},{"c":"inicio","h":"formato_condicional","t":"Querés que las notas menores a 6 se pinten de rojo solas, y que se actualicen si la nota cambia."},{"c":"inicio","h":["autosuma","f_autosuma"],"t":"Necesitás el total de una columna de montos rápido, sin escribir la fórmula a mano."},{"c":"inicio","h":"copiar_formato","t":"Le diste color, bordes y negrita a una celda, y querés aplicar ese mismo formato a otras celdas sin hacerlo de nuevo."},{"c":"inicio","h":"buscar_seleccionar","t":"La lista tiene 500 filas y necesitás encontrar en qué fila aparece el apellido «Benítez»."},{"c":"inicio","h":"disminuir_decimales","t":"Los promedios se ven como 7,3333333 y querés que se vean con un solo decimal."},{"c":"inicio","h":"insertar_celdas","t":"Te olvidaste de un alumno en el medio de la lista y necesitás agregar una fila nueva entre dos filas."},{"c":"inicio","h":"cursiva","t":"Querés que los nombres científicos de las plantas se vean con letra inclinada."},{"c":"inicio","h":"orientacion","t":"Los encabezados son largos y las columnas angostas. Querés girar el texto de los encabezados en diagonal."}]};
+var state = { points: 0, correctas: 0, total: 0 };
+
+(function () {
+  'use strict';
+
+  var HERR = {};
+  DATOS.cintas.forEach(function (c) {
+    c.grupos.forEach(function (g) {
+      g.herramientas.forEach(function (h) { HERR[h.id] = { h: h, c: c, g: g }; });
+    });
+  });
+  var CINTAS = CONFIG.cinta ? DATOS.cintas.filter(function (c) { return c.id === CONFIG.cinta; }) : DATOS.cintas;
+  var ENLECCION = {};
+  CINTAS.forEach(function (c) { c.grupos.forEach(function (g) { g.herramientas.forEach(function (h) { ENLECCION[h.id] = true; }); }); });
+
+  var unidades = 0, aciertos = 0, preguntas = [], indice = 0, repaso = {};
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'cls') n.className = attrs[k];
+      else if (k === 'on') Object.keys(attrs.on).forEach(function (ev) { n.addEventListener(ev, attrs.on[ev]); });
+      else n.setAttribute(k, attrs[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var kid = arguments[i];
+      if (kid == null) continue;
+      if (Array.isArray(kid)) kid.forEach(function (k) { if (k != null) n.appendChild(typeof k === 'string' ? document.createTextNode(k) : k); });
+      else n.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid);
+    }
+    return n;
+  }
+  function mezclar(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function tomar(a, n) { return mezclar(a).slice(0, n); }
+  function ruta(id) { var x = HERR[id]; return x.c.nombre + ' › ' + x.g.nombre; }
+  function herramientasDe(cintas) {
+    var out = [];
+    cintas.forEach(function (c) { c.grupos.forEach(function (g) { g.herramientas.forEach(function (h) { out.push(h); }); }); });
+    return out;
+  }
+  function icono(h, extraCls) {
+    return el('span', { cls: 'ic ' + (h.st || '') + (extraCls ? ' ' + extraCls : ''), 'aria-hidden': 'true', text: h.i });
+  }
+  function aceptadas(p) {
+    var hs = Array.isArray(p.h) ? p.h : [p.h];
+    var dentro = hs.filter(function (id) { return ENLECCION[id]; });
+    return dentro.length ? dentro : hs;
+  }
+
+  // ── Cinta ───────────────────────────────────────────────
+  // opts: {cintas, activa, explorar(bool), onTool(id, btn), marcas:{id:'hit-ok'|'hit-bad'|'sel'}}
+  function cinta(opts) {
+    var wrap = el('div', { cls: 'ribbon' });
+    var activa = opts.activa || opts.cintas[0].id;
+    var tabs = el('div', { cls: 'rb-tabs', role: 'tablist' });
+    var body = el('div', { cls: 'rb-body' });
+    wrap.appendChild(tabs); wrap.appendChild(body);
+
+    function pintar() {
+      tabs.innerHTML = ''; body.innerHTML = '';
+      opts.cintas.forEach(function (c) {
+        tabs.appendChild(el('button', {
+          type: 'button', role: 'tab', 'aria-selected': String(c.id === activa),
+          cls: 'rb-tab' + (c.id === activa ? ' on' : ''), text: c.nombre,
+          on: { click: function () { activa = c.id; pintar(); } }
+        }));
+      });
+      var c = opts.cintas.filter(function (x) { return x.id === activa; })[0];
+      c.grupos.forEach(function (g) {
+        var tools = el('div', { cls: g.filas ? 'rb-rows' : 'rb-tools' });
+        var filas = [], enFila = 0, nFila = 0;
+        if (g.filas) g.filas.forEach(function () { var r = el('div', { cls: 'rb-row' }); filas.push(r); tools.appendChild(r); });
+        g.herramientas.forEach(function (h) {
+          var clases = 'rb-tool' + (h.g ? ' big' : '') + (h.t === 'cuadro' ? ' box' : '');
+          if (opts.marcas && opts.marcas[h.id]) clases += ' ' + opts.marcas[h.id];
+          var attrs = { type: 'button', cls: clases, 'data-id': h.id };
+          if (opts.explorar) { attrs.title = h.n; attrs['aria-label'] = h.n + ' (' + c.nombre + ' › ' + g.nombre + ')'; }
+          else { attrs['aria-label'] = 'Herramienta del grupo ' + g.nombre; }
+          var btn = el('button', attrs);
+          if (h.t === 'cuadro') {
+            btn.appendChild(el('span', { cls: 'boxv', text: h.i }));
+          } else {
+            btn.appendChild(icono(h));
+            if (h.g || h.e !== 0) btn.appendChild(el('span', { text: h.n }));
+          }
+          btn.addEventListener('click', function () { if (opts.onTool) opts.onTool(h.id, btn); });
+          if (g.filas) {
+            while (nFila < g.filas.length - 1 && enFila >= g.filas[nFila]) { nFila++; enFila = 0; }
+            filas[nFila].appendChild(btn); enFila++;
+          } else {
+            tools.appendChild(btn);
+          }
+        });
+        body.appendChild(el('div', { cls: 'rb-group', role: 'group', 'aria-label': 'Grupo ' + g.nombre }, tools, el('div', { cls: 'rb-gname', text: g.nombre })));
+      });
+    }
+    pintar();
+    wrap.irA = function (id) { activa = id; pintar(); };
+    return wrap;
+  }
+
+  // ── Explorar ───────────────────────────────────────────
+  function fichaHerramienta(id) {
+    var x = HERR[id];
+    var info = $('eqh-info');
+    info.innerHTML = '';
+    var big = el('div', { cls: 'big' });
+    big.appendChild(x.h.t === 'cuadro' ? el('span', { text: x.h.i, style: 'font-size:16px;' }) : icono(x.h));
+    info.appendChild(el('div', { cls: 'eqh-info' }, big, el('div', null,
+      el('div', { style: 'font-size:19px;font-weight:800;', text: x.h.n }),
+      el('div', { cls: 'ruta', style: 'margin:4px 0 8px;display:inline-block;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,0.1);font-weight:700;', text: '📍 ' + ruta(id) }),
+      el('div', { style: 'color:#c9c9de;', text: x.h.f }),
+      x.h.a ? el('div', { style: 'margin-top:6px;color:#9a9ab8;font-size:14px;', text: '⌨️ Atajo: ' + x.h.a }) : null
+    )));
+  }
+
+  function armarExplorar() {
+    var marcas = {};
+    var rb = cinta({
+      cintas: CINTAS, explorar: true,
+      onTool: function (id, btn) {
+        Array.prototype.forEach.call(document.querySelectorAll('#eqh-ribbon-explorar .rb-tool.sel'), function (b) { b.classList.remove('sel'); });
+        btn.classList.add('sel');
+        fichaHerramienta(id);
+      }
+    });
+    $('eqh-ribbon-explorar').appendChild(rb);
+    var notas = CINTAS.filter(function (c) { return c.nota; }).map(function (c) { return c.nota; });
+    $('eqh-nota-cinta').textContent = (notas.length ? notas.join(' ') + ' ' : '') + 'Esta cinta es un esquema: en tu Excel los íconos pueden verse un poco distintos, pero los nombres y los grupos son los mismos.';
+
+    var lista = $('eqh-lista');
+    lista.appendChild(el('div', { style: 'font-weight:800;margin-bottom:6px;', text: '📚 Todas las herramientas, grupo por grupo' }));
+    CINTAS.forEach(function (c) {
+      c.grupos.forEach(function (g) {
+        var ul = el('ul');
+        g.herramientas.forEach(function (h) {
+          ul.appendChild(el('li', null, el('b', { text: h.n }), ': ' + h.f + (h.a ? ' (' + h.a + ')' : '')));
+        });
+        lista.appendChild(el('details', null, el('summary', { text: (CINTAS.length > 1 ? c.nombre + ' › ' : '') + g.nombre + ' (' + g.herramientas.length + ')' }), ul));
+      });
+    });
+  }
+
+  // ── Preguntas ──────────────────────────────────────────
+  function armarPreguntas() {
+    var lista = [];
+    var todas = herramientasDe(CINTAS);
+    if (CONFIG.modo === 'donde') {
+      tomar(todas, CONFIG.preguntas).forEach(function (h, i) { lista.push({ tipo: i % 2 === 0 ? 'grupo' : 'clic', id: h.id }); });
+    } else if (CONFIG.modo === 'para_que') {
+      tomar(todas, CONFIG.preguntas).forEach(function (h, i) { lista.push({ tipo: i % 2 === 0 ? 'funcion' : 'nombre', id: h.id }); });
+    } else if (CONFIG.modo === 'problemas') {
+      tomar(DATOS.problemas.filter(function (p) { return p.c === CONFIG.cinta; }), CONFIG.preguntas)
+        .forEach(function (p) { lista.push({ tipo: 'problema', p: p }); });
+    } else {
+      var porCinta = {};
+      mezclar(DATOS.problemas).forEach(function (p) { (porCinta[p.c] = porCinta[p.c] || []).push(p); });
+      var elegidos = [];
+      var ronda = 0;
+      while (elegidos.length < CONFIG.preguntas && ronda < 10) {
+        DATOS.cintas.forEach(function (c) {
+          var pool = porCinta[c.id] || [];
+          if (pool[ronda] && elegidos.length < CONFIG.preguntas) elegidos.push(pool[ronda]);
+        });
+        ronda++;
+      }
+      mezclar(elegidos).forEach(function (p) { lista.push({ tipo: 'problema', p: p }); });
+    }
+    return lista;
+  }
+
+  function opcionesUnicas(correcta, candidatas, n) {
+    var vistas = {}; vistas[correcta] = true;
+    var out = [correcta];
+    mezclar(candidatas).forEach(function (v) { if (out.length < n && !vistas[v]) { vistas[v] = true; out.push(v); } });
+    return mezclar(out);
+  }
+
+  function sumar(ok, idParaRepasar) {
+    if (ok) { aciertos++; } else if (idParaRepasar) { repaso[idParaRepasar] = true; }
+    $('eqh-pts').textContent = String(aciertos);
+  }
+
+  function explicacion(id) {
+    var x = HERR[id];
+    return [el('b', { text: '«' + x.h.n + '»' }), ' está en ', el('span', { cls: 'ruta', text: ruta(id) }), '. ', x.h.f, x.h.a ? ' Atajo: ' + x.h.a + '.' : ''];
+  }
+
+  function feedback(cont, ok, partes, alSeguir) {
+    var fb = el('div', { cls: 'eqh-fb ' + (ok ? 'ok' : 'bad'), role: 'status' },
+      el('div', { style: 'font-weight:800;margin-bottom:4px;', text: ok ? '✅ ¡Correcto!' : '❌ No era esa.' }), partes);
+    cont.appendChild(fb);
+    var esUltima = indice >= preguntas.length - 1;
+    var btn = el('button', { type: 'button', cls: 'eqh-btn', text: alSeguir ? 'Seguir ▶' : (esUltima ? '🏁 Ver resultado' : 'Siguiente ▶') });
+    btn.addEventListener('click', function () { if (alSeguir) alSeguir(); else siguiente(); });
+    cont.appendChild(el('div', { cls: 'eqh-actions' }, btn));
+    btn.focus();
+  }
+
+  function botonesOpciones(cont, opciones, correcta, alElegir) {
+    var grid = el('div', { cls: 'eqh-opts' });
+    var botones = opciones.map(function (op) {
+      var b = el('button', { type: 'button', cls: 'eqh-opt', text: op });
+      b.addEventListener('click', function () {
+        botones.forEach(function (x) { x.disabled = true; if (x.textContent === correcta) x.classList.add('ok'); });
+        var ok = op === correcta;
+        if (!ok) b.classList.add('bad');
+        alElegir(ok);
+      });
+      grid.appendChild(b);
+      return b;
+    });
+    cont.appendChild(grid);
+  }
+
+  function chip(id) {
+    var h = HERR[id].h;
+    return el('div', { cls: 'eqh-chip' }, h.t === 'cuadro' ? el('span', { cls: 'ic', text: '▾' }) : icono(h), el('span', { text: h.n }));
+  }
+
+  function clicEnCinta(cont, objetivos, cintaInicial, alResponder) {
+    var marcas = {};
+    var respondida = false;
+    var holder = el('div');
+    var rb;
+    function crear() {
+      rb = cinta({
+        cintas: CONFIG.modo === 'final' ? DATOS.cintas : CINTAS,
+        activa: cintaInicial, marcas: marcas,
+        onTool: function (id) {
+          if (respondida) return;
+          respondida = true;
+          var ok = objetivos.indexOf(id) !== -1;
+          objetivos.forEach(function (o) { marcas[o] = 'hit-ok'; });
+          if (!ok) marcas[id] = 'hit-bad';
+          var irA = HERR[ok ? id : objetivos[0]].c.id;
+          holder.innerHTML = '';
+          rb = null;
+          cintaInicial = irA;
+          crear();
+          var objetivo = holder.querySelector('.rb-tool.hit-ok');
+          var cuerpo = holder.querySelector('.rb-body');
+          if (objetivo && cuerpo) cuerpo.scrollLeft = Math.max(0, objetivo.offsetLeft - (cuerpo.clientWidth - objetivo.offsetWidth) / 2);
+          alResponder(ok, id);
+        }
+      });
+      holder.appendChild(rb);
+    }
+    crear();
+    cont.appendChild(holder);
+  }
+
+  function mostrarPregunta() {
+    var q = preguntas[indice];
+    var cont = $('eqh-pregunta');
+    cont.innerHTML = '';
+    $('eqh-contador').textContent = 'Pregunta ' + (indice + 1) + ' de ' + preguntas.length;
+    $('eqh-barra').style.width = Math.round(indice / preguntas.length * 100) + '%';
+    var tipos = { grupo: '📍 ¿En qué grupo está?', clic: '👆 Encontrala en la cinta', funcion: '💡 ¿Para qué sirve?', nombre: '🏷️ ¿Cómo se llama?', problema: '🛠️ Problema práctico' };
+    $('eqh-tipo').textContent = tipos[q.tipo];
+
+    if (q.tipo === 'grupo') {
+      var x = HERR[q.id];
+      unidades++;
+      cont.appendChild(el('p', { cls: 'eqh-q', text: '¿En qué grupo de la cinta ' + x.c.nombre + ' está esta herramienta?' }));
+      cont.appendChild(chip(q.id));
+      var grupos = x.c.grupos.map(function (g) { return g.nombre; });
+      botonesOpciones(cont, opcionesUnicas(x.g.nombre, grupos, 4), x.g.nombre, function (ok) {
+        sumar(ok, q.id); feedback(cont, ok, explicacion(q.id));
+      });
+    } else if (q.tipo === 'clic') {
+      var x2 = HERR[q.id];
+      unidades++;
+      cont.appendChild(el('p', { cls: 'eqh-q', text: 'Hacé clic en «' + x2.h.n + '» dentro de la cinta.' }));
+      cont.appendChild(el('p', { cls: 'eqh-qhint', text: 'Pista: fijate en el nombre de cada grupo, abajo de la cinta. Si no ves todos los grupos, deslizá la cinta hacia el costado.' }));
+      clicEnCinta(cont, [q.id], x2.c.id, function (ok) { sumar(ok, q.id); feedback(cont, ok, explicacion(q.id)); });
+    } else if (q.tipo === 'funcion') {
+      var x3 = HERR[q.id];
+      unidades++;
+      cont.appendChild(el('p', { cls: 'eqh-q', text: '¿Para qué sirve esta herramienta?' }));
+      cont.appendChild(chip(q.id));
+      var funcs = herramientasDe(CINTAS).filter(function (h) { return h.id !== q.id; }).map(function (h) { return h.f; });
+      botonesOpciones(cont, opcionesUnicas(x3.h.f, funcs, 4), x3.h.f, function (ok) {
+        sumar(ok, q.id); feedback(cont, ok, explicacion(q.id));
+      });
+    } else if (q.tipo === 'nombre') {
+      var x4 = HERR[q.id];
+      unidades++;
+      cont.appendChild(el('p', { cls: 'eqh-q', text: '¿Qué herramienta sirve para esto?' }));
+      cont.appendChild(el('div', { cls: 'eqh-prob', text: x4.h.f }));
+      var nombres = herramientasDe(CINTAS).filter(function (h) { return h.id !== q.id && h.n !== x4.h.n; }).map(function (h) { return h.n; });
+      botonesOpciones(cont, opcionesUnicas(x4.h.n, nombres, 4), x4.h.n, function (ok) {
+        sumar(ok, q.id); feedback(cont, ok, explicacion(q.id));
+      });
+    } else {
+      problema(cont, q.p);
+    }
+  }
+
+  function problema(cont, p) {
+    var ok1 = aceptadas(p);
+    var principal = ok1[0];
+    var nombresOk = ok1.map(function (id) { return HERR[id].h.n; });
+    unidades += 2;
+    cont.appendChild(el('div', { cls: 'eqh-paso', text: 'Paso 1 de 2 · ¿Qué herramienta usás?' }));
+    cont.appendChild(el('div', { cls: 'eqh-prob', text: p.t }));
+    var pool = (CONFIG.modo === 'final' ? herramientasDe(DATOS.cintas) : herramientasDe(CINTAS))
+      .filter(function (h) { return nombresOk.indexOf(h.n) === -1; });
+    var mismaCinta = pool.filter(function (h) { return HERR[h.id].c.id === HERR[principal].c.id; }).map(function (h) { return h.n; });
+    var otras = pool.map(function (h) { return h.n; });
+    var distractores = tomar(mismaCinta, 2).concat(tomar(otras, 6));
+    var correcta = HERR[principal].h.n;
+    botonesOpciones(cont, opcionesUnicas(correcta, distractores, 4), correcta, function (ok) {
+      sumar(ok, principal);
+      var partes = ok
+        ? ['Esa es la herramienta. Ahora buscala en la cinta.']
+        : ['La herramienta indicada es ', el('b', { text: '«' + correcta + '»' }), '. Ahora buscala en la cinta.'];
+      feedback(cont, ok, partes, function () { paso2(p, ok1, correcta); });
+    });
+  }
+
+  function paso2(p, objetivos, correcta) {
+    var cont = $('eqh-pregunta');
+    cont.innerHTML = '';
+    cont.appendChild(el('div', { cls: 'eqh-paso', text: 'Paso 2 de 2 · ¿Dónde está?' }));
+    cont.appendChild(el('div', { cls: 'eqh-prob', text: p.t }));
+    cont.appendChild(el('p', { cls: 'eqh-q', text: 'Hacé clic en «' + correcta + '» dentro de la cinta.' }));
+    cont.appendChild(el('p', { cls: 'eqh-qhint', text: CONFIG.modo === 'final' ? 'Primero elegí la pestaña de la cinta correcta y después la herramienta.' : 'Fijate en el nombre de cada grupo, abajo de la cinta. Si no ves todos los grupos, deslizá la cinta hacia el costado.' }));
+    var inicial = CONFIG.modo === 'final' ? DATOS.cintas[0].id : CINTAS[0].id;
+    clicEnCinta(cont, objetivos, inicial, function (ok, id) {
+      sumar(ok, objetivos[0]);
+      var partes = explicacion(ok ? id : objetivos[0]);
+      if (objetivos.length > 1) {
+        partes = partes.concat([' También sirve: ', objetivos.filter(function (o) { return o !== (ok ? id : objetivos[0]); }).map(function (o) { return '«' + HERR[o].h.n + '» (' + ruta(o) + ')'; }).join(', '), '.']);
+      }
+      feedback(cont, ok, partes);
+    });
+  }
+
+  function siguiente() {
+    indice++;
+    if (indice < preguntas.length) { mostrarPregunta(); window.scrollTo(0, 0); return; }
+    $('eqh-barra').style.width = '100%';
+    var maximo = Number(window.EQ_XP_MAX) || CONFIG.xp;
+    state.correctas = aciertos;
+    state.total = unidades;
+    state.points = unidades > 0 ? Math.round(aciertos / unidades * maximo) : 0;
+    if (typeof window.showCompletion === 'function') window.showCompletion();
+  }
+
+  // Lo llama la plataforma (o el final del juego): muestra el resultado.
+  window.showCompletion = function () {
+    $('eqh-juego').classList.add('eqh-hidden');
+    $('eqh-explorar').classList.add('eqh-hidden');
+    $('screen-final').classList.remove('eqh-hidden');
+    $('eqh-pill-paso').textContent = '🏁 Resultado';
+    var pct = state.total > 0 ? state.correctas / state.total : 0;
+    $('eqh-estrellas').textContent = pct >= 0.9 ? '⭐⭐⭐' : pct >= 0.7 ? '⭐⭐☆' : pct >= 0.5 ? '⭐☆☆' : '☆☆☆';
+    $('final-score').textContent = state.points + ' pts';
+    $('eqh-resumen').textContent = 'Acertaste ' + state.correctas + ' de ' + state.total + ' respuestas (' + Math.round(pct * 100) + ' %).';
+    var rep = $('eqh-repaso');
+    rep.innerHTML = '';
+    var ids = Object.keys(repaso);
+    if (!ids.length) {
+      rep.appendChild(el('div', { style: 'font-weight:800;', text: '🎉 ¡Todo correcto! No tenés herramientas para repasar.' }));
+    } else {
+      rep.appendChild(el('div', { style: 'font-weight:800;margin-bottom:6px;', text: '📌 Para repasar' }));
+      var ul = el('ul', { cls: 'eqh-repaso' });
+      ids.forEach(function (id) { ul.appendChild(el('li', null, explicacion(id))); });
+      rep.appendChild(ul);
+    }
+    window.scrollTo(0, 0);
+  };
+
+  function empezar() {
+    preguntas = armarPreguntas();
+    indice = 0; aciertos = 0; unidades = 0; repaso = {};
+    $('eqh-explorar').classList.add('eqh-hidden');
+    $('eqh-juego').classList.remove('eqh-hidden');
+    $('eqh-pill-paso').textContent = '🎯 Desafío';
+    mostrarPregunta();
+    window.scrollTo(0, 0);
+  }
+
+  function iniciar() {
+    $('eqh-titulo').textContent = CONFIG.titulo;
+    $('eqh-subtitulo').textContent = CONFIG.subtitulo;
+    $('eqh-intro').textContent = CONFIG.intro;
+    var pasos = $('eqh-pasos');
+    (CONFIG.pasos || []).forEach(function (p) { pasos.appendChild(el('li', { text: p })); });
+    armarExplorar();
+    $('eqh-empezar').addEventListener('click', empezar);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+})();
+</script>
+</body>
+</html>

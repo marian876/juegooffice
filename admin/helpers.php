@@ -124,6 +124,7 @@ function admin_seccion_de_accion(string $accion): ?string
         'guardar_unidades_curso'   => 'cursos',
         'guardar_lecciones_curso'  => 'cursos',
         'nueva_leccion'            => 'lecciones',
+        'instalar_modulo_herramientas' => 'lecciones',
         'editar_meta'              => 'lecciones',
         'guardar_html'             => 'lecciones',
         'toggle_activa'            => 'lecciones',
@@ -300,4 +301,141 @@ function admin_lesson_uploaded_xlsx(array $file, string $label): array
 function admin_uploaded_map_background(array $file): array
 {
     return saveMapBackgroundUpload($file);
+}
+
+// ── Módulo «Herramientas de Excel» ──────────────────────────
+// Las lecciones se generan con tools/generar_modulo_herramientas.php. Cada archivo
+// lecciones/herramientas_*.html trae en <meta name="eq-leccion"> dónde va (tema, unidad, orden, XP).
+
+function admin_modulo_herramientas_lecciones(): array
+{
+    $lecciones = [];
+    foreach (glob(dirname(__DIR__) . '/lecciones/herramientas_*.html') ?: [] as $ruta) {
+        $inicio = (string) @file_get_contents($ruta, false, null, 0, 4096);
+        if (!preg_match('/<meta name="eq-leccion" content="([^"]+)"/', $inicio, $m)) {
+            continue;
+        }
+        $meta = json_decode(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'), true);
+        if (!is_array($meta) || ($meta['modulo'] ?? '') !== 'herramientas') {
+            continue;
+        }
+        $meta['archivo'] = basename($ruta);
+        $lecciones[] = $meta;
+    }
+    usort($lecciones, static fn($a, $b) => [(int)$a['unidad_orden'], (int)$a['orden']] <=> [(int)$b['unidad_orden'], (int)$b['orden']]);
+    return $lecciones;
+}
+
+function admin_modulo_herramientas_estado(PDO $pdo): array
+{
+    $lecciones = admin_modulo_herramientas_lecciones();
+    $instaladas = 0;
+    if ($lecciones) {
+        $marcas = implode(',', array_fill(0, count($lecciones), '?'));
+        $q = $pdo->prepare("SELECT COUNT(*) FROM eq_lecciones WHERE archivo IN ($marcas)");
+        $q->execute(array_column($lecciones, 'archivo'));
+        $instaladas = (int) $q->fetchColumn();
+    }
+    return ['archivos' => count($lecciones), 'instaladas' => $instaladas, 'tema' => $lecciones[0]['tema'] ?? 'Herramientas de Excel'];
+}
+
+/**
+ * Crea (o completa) el tema, sus unidades y sus lecciones, y los activa en los cursos elegidos.
+ * Se puede ejecutar varias veces: lo que ya existe no se duplica ni se modifica.
+ */
+function admin_instalar_modulo_herramientas(PDO $pdo, array $cursoIds): array
+{
+    $lecciones = admin_modulo_herramientas_lecciones();
+    if (!$lecciones) {
+        throw new RuntimeException('No se encontraron los archivos lecciones/herramientas_*.html. Subilos al servidor primero.');
+    }
+    ensureCourseContentControls($pdo);
+    ensureLessonTypeColumn($pdo);
+    $cursoIds = array_values(array_unique(array_filter(array_map('intval', $cursoIds))));
+    $res = ['tema_nuevo' => false, 'unidades_nuevas' => 0, 'lecciones_nuevas' => 0, 'lecciones_existentes' => 0, 'cursos' => 0];
+
+    $pdo->beginTransaction();
+    try {
+        $primera = $lecciones[0];
+        $q = $pdo->prepare("SELECT id, orden FROM eq_temas WHERE titulo=? ORDER BY id LIMIT 1");
+        $q->execute([$primera['tema']]);
+        $tema = $q->fetch();
+        if ($tema) {
+            $temaId = (int) $tema['id'];
+            $temaOrden = (int) $tema['orden'];
+        } else {
+            $temaOrden = (int) $pdo->query("SELECT COALESCE(MAX(orden),0)+1 FROM eq_temas")->fetchColumn();
+            $pdo->prepare("INSERT INTO eq_temas (titulo,descripcion,icono,color,orden) VALUES (?,?,?,?,?)")
+                ->execute([$primera['tema'], $primera['tema_descripcion'], $primera['tema_icono'], $primera['tema_color'], $temaOrden]);
+            $temaId = (int) $pdo->lastInsertId();
+            $res['tema_nuevo'] = true;
+        }
+
+        $unidades = [];
+        $buscarUnidad = $pdo->prepare("SELECT id FROM eq_unidades WHERE titulo=? AND tema_id=? ORDER BY id LIMIT 1");
+        $crearUnidad = $pdo->prepare("INSERT INTO eq_unidades (titulo,descripcion,icono,orden,tema_id) VALUES (?,?,?,?,?)");
+        $buscarLeccion = $pdo->prepare("SELECT id FROM eq_lecciones WHERE archivo=? ORDER BY id LIMIT 1");
+        $crearLeccion = $pdo->prepare("
+            INSERT INTO eq_lecciones (titulo,descripcion,tipo,icono,color,archivo,orden,xp_max,activa,unidad_id,obligatoria,pct_aprobacion)
+            VALUES (?,?,'contenido',?,?,?,?,?,1,?,1,60)
+        ");
+        $vincularUnidad = $pdo->prepare("INSERT IGNORE INTO eq_leccion_unidades (leccion_id,unidad_id) VALUES (?,?)");
+        $activarEnCurso = $pdo->prepare("
+            INSERT INTO eq_curso_lecciones (curso_id,leccion_id,activa) VALUES (?,?,1)
+            ON DUPLICATE KEY UPDATE activa=1
+        ");
+        $leccionIds = [];
+
+        foreach ($lecciones as $l) {
+            $clave = $l['unidad'];
+            if (!isset($unidades[$clave])) {
+                $buscarUnidad->execute([$l['unidad'], $temaId]);
+                $uid = $buscarUnidad->fetchColumn();
+                if (!$uid) {
+                    $crearUnidad->execute([$l['unidad'], $l['unidad_descripcion'], $l['unidad_icono'], (int)$l['unidad_orden'], $temaId]);
+                    $uid = $pdo->lastInsertId();
+                    $res['unidades_nuevas']++;
+                }
+                $unidades[$clave] = (int) $uid;
+            }
+            $buscarLeccion->execute([$l['archivo']]);
+            $lid = $buscarLeccion->fetchColumn();
+            if ($lid) {
+                $res['lecciones_existentes']++;
+            } else {
+                $crearLeccion->execute([$l['titulo'], $l['descripcion'], $l['icono'], $l['tema_color'], $l['archivo'], (int)$l['orden'], (int)$l['xp'], $unidades[$clave]]);
+                $lid = $pdo->lastInsertId();
+                $vincularUnidad->execute([(int)$lid, $unidades[$clave]]);
+                $res['lecciones_nuevas']++;
+            }
+            $leccionIds[] = (int) $lid;
+        }
+
+        $cursoExiste = $pdo->prepare("SELECT 1 FROM eq_cursos WHERE id=?");
+        $cursoTieneTemas = $pdo->prepare("SELECT COUNT(*) FROM eq_curso_temas WHERE curso_id=?");
+        $activarTema = $pdo->prepare("
+            INSERT INTO eq_curso_temas (curso_id, tema_id, orden, activa) VALUES (?,?,?,1)
+            ON DUPLICATE KEY UPDATE activa=1
+        ");
+        foreach ($cursoIds as $cid) {
+            $cursoExiste->execute([$cid]);
+            if (!$cursoExiste->fetchColumn()) {
+                continue;
+            }
+            foreach ($leccionIds as $lid) {
+                $activarEnCurso->execute([$cid, $lid]);
+            }
+            // Solo si el curso ya organiza su mapa por temas; si no, las lecciones aparecen igual.
+            $cursoTieneTemas->execute([$cid]);
+            if ((int) $cursoTieneTemas->fetchColumn() > 0) {
+                $activarTema->execute([$cid, $temaId, $temaOrden]);
+            }
+            $res['cursos']++;
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    return $res;
 }

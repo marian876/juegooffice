@@ -1263,6 +1263,37 @@ PROMPT
         <?php endif; ?>
       </div>
 
+      <?php if(!$leccionEditar && !isset($_GET['nueva_leccion']) && empty($_GET['probar_lecciones']) && admin_es_administrador()):
+        $moduloHerr = admin_modulo_herramientas_estado($pdo);
+        if ($moduloHerr['archivos'] > 0): ?>
+      <!-- MÓDULO HERRAMIENTAS DE EXCEL -->
+      <div class="form-card" style="margin-bottom:18px;">
+        <h3 style="margin-top:0;">🧰 Módulo «<?= htmlspecialchars($moduloHerr['tema']) ?>»</h3>
+        <p style="color:var(--muted);font-size:13px;margin:4px 0 12px;">
+          <?= (int)$moduloHerr['archivos'] ?> lecciones listas: para cada cinta (Inicio, Insertar, Disposición de página, Fórmulas, Datos, Revisar y Vista)
+          «¿Dónde está?», «¿Para qué sirve?» y «Problemas prácticos», más un desafío final.
+          <?php if ($moduloHerr['instaladas'] >= $moduloHerr['archivos']): ?>
+            <strong style="color:var(--accent,#00e676);">Ya está instalado.</strong> Podés volver a usar el botón para activarlo en otros cursos.
+          <?php elseif ($moduloHerr['instaladas'] > 0): ?>
+            <strong style="color:#ffd740;">Instalado en parte (<?= (int)$moduloHerr['instaladas'] ?>).</strong> El botón agrega lo que falta.
+          <?php endif; ?>
+        </p>
+        <form method="POST" onsubmit="return confirm('¿Instalar el módulo Herramientas de Excel y activarlo en los cursos marcados?')">
+          <?= csrf_field() ?>
+          <input type="hidden" name="accion" value="instalar_modulo_herramientas">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Activarlo en estos cursos:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px;">
+            <?php foreach ($cursos as $cm): ?>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">
+              <input type="checkbox" name="cursos_modulo[]" value="<?= (int)$cm['id'] ?>"> <?= htmlspecialchars($cm['nombre']) ?>
+            </label>
+            <?php endforeach; ?>
+          </div>
+          <button class="btn primary" type="submit" style="font-size:13px;padding:8px 16px;">🧰 Instalar / activar módulo</button>
+        </form>
+      </div>
+      <?php endif; endif; ?>
+
       <?php if($leccionEditar): ?>
       <!-- EDITAR LECCIÓN -->
       <div style="margin-bottom:16px;"><a href="index.php?sec=lecciones" class="btn secondary">← Volver a lecciones</a></div>

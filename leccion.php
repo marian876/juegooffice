@@ -57,6 +57,7 @@ $bridge = <<<JS
 
   window.EQ_ALUMNO_NOMBRE = ALUMNO_NOMBRE;
   window.EQ_LECCION_ID = LECCION_ID;
+  window.EQ_XP_MAX = XP_MAX;
   window.EQ_ATTEMPT_ID = ATTEMPT_ID;
 
   let _eqInteracciones = 0;
