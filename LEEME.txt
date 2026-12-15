@@ -111,8 +111,15 @@ Al entrar, el alumno aparece en una ciudad en 3D y la recorre en primera persona
     y ⭐ puntos). Arriba a la izquierda está el marcador propio.
   - Bit, el robot guía, acompaña al alumno. Con «Pista» (tecla H) marca el
     camino con luces naranjas hasta el próximo edificio o computadora.
+  - En la plaza, de un lado está el cartel del ranking del curso (se actualiza
+    cada minuto) y del otro la vitrina personal de logros de cada alumno.
+    Acercándose y tocando E se abre el ranking completo (curso, promoción y
+    colegio) o el detalle de los logros.
   - Arriba se ve el objetivo con una flecha; arriba a la derecha, el minimapa
     (los puntos violetas son compañeros).
+La barra superior es compacta: el logo vuelve al inicio, «XP» abre los logros
+y el puesto (#) muestra la posición en el curso. Perfil, salir del modo prueba
+(↩) y cerrar sesión (⏻) son íconos. La barra de nivel está dentro de «Nv».
 Controles: W A S D o flechas para caminar, mouse para mirar, E para usar o
 entrar, Shift para correr. En celular y tablet: joystick a la izquierda,
 deslizar a la derecha para mirar y botón «Usar».
@@ -126,7 +133,7 @@ con una clave anónima: nunca se envía el nombre ni el correo. El modo prueba y
 los administradores no aparecen ante los alumnos.
 Si el equipo va lento (menos de 24 cuadros por segundo), la ciudad apaga las
 sombras sola y lo recuerda en ese navegador. Sin WebGL se muestra el mapa
-clásico con el selector de temas, como antes.
+clásico con el selector de temas; ahí el puesto (#) de la barra abre el ranking.
 Archivos: assets/js/ciudad3d.js, api/mundo.php, api/presencia.php y la
 librería three.js r185 (licencia MIT) en assets/vendor/three/. Se sirven desde
 el propio sitio: no hace falta tocar la política de seguridad (CSP) ni usar

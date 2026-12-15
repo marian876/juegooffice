@@ -240,11 +240,22 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 /* HEADER */
 .header{position:sticky;top:0;z-index:100;background:rgba(13,13,26,0.92);
   backdrop-filter:blur(20px);border-bottom:1px solid var(--border);
-  padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
-.header-logo{display:flex;align-items:center;gap:10px;}
-.header-logo .hicon{font-size:24px;}
-.header-logo span{font-size:18px;font-weight:900;background:linear-gradient(135deg,var(--green),var(--blue));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.header-logo{display:flex;align-items:center;gap:8px;}
+.logo-btn{width:40px;height:40px;border-radius:12px;border:none;cursor:pointer;font-size:22px;line-height:1;
+  background:linear-gradient(135deg,rgba(0,230,118,.25),rgba(64,196,255,.25));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:transform .15s;}
+.logo-btn:hover{transform:translateY(-1px) scale(1.04);}
+.prueba-badge{background:var(--yellow);color:#000;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:900;white-space:nowrap;cursor:help;}
+.header-acciones{display:flex;align-items:center;gap:8px;}
+.profile-nombre{font-size:13px;font-weight:800;color:var(--text);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.icon-btn{width:38px;height:38px;padding:0!important;justify-content:center;font-size:17px!important;}
+.pill-btn{font-family:'Nunito',sans-serif;cursor:pointer;transition:all .15s;}
+.pill-btn:hover{background:rgba(255,255,255,0.14);transform:translateY(-1px);}
+.nivel-wrap{color:var(--blue);gap:8px;}
+.nivel-wrap .xp-bar-track{display:inline-block;width:46px;height:6px;}
+.volver-btn{background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--text);border-radius:14px;
+  padding:8px 14px;font:800 13px 'Nunito',sans-serif;cursor:pointer;margin-bottom:16px;}
+.volver-btn:hover{background:rgba(255,255,255,0.12);}
 .header-pills{display:flex;gap:8px;flex-wrap:wrap;}
 .pill{background:rgba(255,255,255,0.08);border:1px solid var(--border);border-radius:20px;
   padding:6px 12px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:5px;white-space:nowrap;}
@@ -296,8 +307,7 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 .background-choice span{font-size:13px;font-weight:800;color:var(--text);}
 
 /* TOP WORKSPACE */
-.top-workspace{background:rgba(13,13,26,0.72);border-bottom:1px solid var(--border);padding:12px 20px 14px;}
-.top-workspace-row{display:grid;grid-template-columns:minmax(260px,1fr) auto;gap:18px;align-items:center;}
+.top-workspace{background:rgba(13,13,26,0.72);border-bottom:1px solid var(--border);padding:10px 16px;}
 .topic-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
 .topic-strip::-webkit-scrollbar{display:none;}
 .topic-link{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:16px;font-size:14px;font-weight:900;text-decoration:none;
@@ -307,18 +317,8 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
   box-shadow:0 0 0 1px rgba(0,230,118,0.14),0 10px 22px rgba(0,0,0,0.2);}
 .topic-link-icon{font-size:20px;}
 .topic-count{background:rgba(255,255,255,0.1);border-radius:20px;padding:2px 8px;font-size:12px;}
-.xp-bar-wrap{margin-top:10px;}
-.xp-bar-labels{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 .xp-bar-track{height:7px;background:rgba(255,255,255,0.08);border-radius:20px;overflow:hidden;}
 .xp-bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width 1s ease;}
-
-/* NAV TABS */
-.nav-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;}
-.nav-tabs::-webkit-scrollbar{display:none;}
-.ntab{padding:10px 18px;border-radius:18px;font-size:14px;font-weight:900;border:1px solid rgba(255,255,255,0.12);
-  color:var(--muted);background:rgba(255,255,255,0.045);cursor:pointer;white-space:nowrap;transition:all .2s;font-family:'Nunito',sans-serif;}
-.ntab:hover{color:var(--text);background:rgba(255,255,255,0.06);}
-.ntab.active{background:rgba(5,7,16,0.96);border-color:rgba(0,230,118,0.62);color:var(--green);}
 
 /* PANELS */
 .panel{display:none;padding:22px 20px 80px;max-width:1080px;margin:0 auto;}
@@ -510,15 +510,16 @@ body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-
 .trial-exit-btn:hover{background:rgba(255,215,64,0.22);transform:translateY(-1px);color:var(--yellow);}
 
 @media (max-width: 900px){
-  .header{flex-wrap:wrap;}
-  .top-workspace-row{grid-template-columns:1fr;gap:10px;}
-  .nav-tabs{justify-content:flex-start;}
+  .header{flex-wrap:wrap;row-gap:8px;}
+  .header-pills{order:3;width:100%;justify-content:center;}
   .panel{padding-top:16px;}
   .map-node-wrap.route-left,.map-node-wrap.route-right{align-items:center;padding-left:0;padding-right:0;}
 }
 @media (max-width: 560px){
   .top-workspace{padding:10px 12px 12px;}
-  .topic-link,.ntab{font-size:13px;padding:9px 13px;}
+  .topic-link{font-size:13px;padding:9px 13px;}
+  .profile-nombre,.prueba-txt{display:none;}
+  .profile-chip{padding:5px 8px;}
   .map-path{min-height:680px;padding:24px 12px 42px;border-radius:24px;}
   .map-node,.unit-sep{width:min(100%,300px);}
   .map-node{grid-template-columns:48px 1fr 34px;min-height:72px;padding:9px 10px;gap:8px;}
@@ -586,29 +587,29 @@ html:not(.con-3d) .solo-3d{display:none!important;}
 </head>
 <body>
 
-<!-- HEADER -->
+<!-- HEADER (compacto: logo, indicadores e íconos) -->
 <div class="header">
   <div class="header-logo">
-    <span class="hicon">📊</span>
-    <span>Microsoft Quest</span>
+    <button type="button" class="logo-btn" onclick="volverInicio()" title="Inicio" aria-label="Ir al inicio">📊</button>
     <?php if (isset($_SESSION['modo_prueba']) && $_SESSION['modo_prueba']): ?>
-    <span style="background:var(--yellow);color:#000;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:900;margin-left:8px;vertical-align:middle;">MODO PRUEBA · <?= htmlspecialchars($alumno['curso_nombre'] ?? 'Curso') ?></span>
+    <span class="prueba-badge" title="Modo prueba · <?= htmlspecialchars($alumno['curso_nombre'] ?? 'Curso') ?>">🧪 <span class="prueba-txt">Prueba</span></span>
     <?php endif; ?>
   </div>
   <div class="header-pills">
-    <div class="pill xp">⭐ <?= number_format($alumno['xp']) ?> XP</div>
-    <div class="pill racha">🔥 <?= $alumno['racha'] ?> sem</div>
-    <div class="pill nivel">Nv <?= $alumno['nivel'] ?></div>
-    <div class="pill pos">#<?= $miPos ?></div>
+    <button type="button" class="pill pill-btn xp" onclick="abrirLogros()" title="Ver mis logros"><?= '⭐ ' . number_format($alumno['xp']) . ' XP' ?></button>
+    <div class="pill racha" title="Racha de semanas">🔥 <?= $alumno['racha'] ?> sem</div>
+    <div class="pill nivel-wrap" title="<?= $xpAcumulado ?> / <?= $xpNivelActual ?> XP para el nivel <?= $alumno['nivel']+1 ?>">
+      <span class="nivel">Nv <?= $alumno['nivel'] ?></span>
+      <span class="xp-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $pctNivel ?>" aria-label="Progreso hacia el nivel <?= $alumno['nivel']+1 ?>"><span class="xp-bar-fill" style="width:0%"></span></span>
+    </div>
+    <span class="pill pos solo-3d" title="Tu puesto en el curso. El ranking está publicado en la plaza de la ciudad.">#<?= $miPos ?></span>
+    <button type="button" class="pill pill-btn pos solo-2d" onclick="showPanel('ranking')" title="Ver el ranking">#<?= $miPos ?></button>
   </div>
-  <div style="display:flex;align-items:center;gap:10px;">
+  <div class="header-acciones">
     <div class="user-menu-wrap">
-      <button type="button" class="profile-chip" onclick="toggleUserMenu(event)" aria-haspopup="true" aria-expanded="false">
+      <button type="button" class="profile-chip" onclick="toggleUserMenu(event)" aria-haspopup="true" aria-expanded="false" title="Mi perfil">
         <span style="font-size:22px;"><?= $av ?></span>
-        <span style="font-size:13px;font-weight:800;color:var(--text);max-width:160px;
-          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-          <?= htmlspecialchars($nombreVal) ?>
-        </span>
+        <span class="profile-nombre"><?= htmlspecialchars($nombreVal) ?></span>
       </button>
       <div class="user-menu" id="user-menu">
         <button type="button" onclick="openProfileModal()"><span>👤</span><span>Perfil</span></button>
@@ -618,63 +619,37 @@ html:not(.con-3d) .solo-3d{display:none!important;}
       </div>
     </div>
     <?php if (isset($_SESSION['modo_prueba']) && $_SESSION['modo_prueba']): ?>
-      <a href="admin/index.php?salir_modo_prueba=1" class="trial-exit-btn">↩ Salir modo prueba</a>
-      <a href="logout.php" class="logout-btn">⏻ Salir</a>
-    <?php else: ?>
-      <a href="logout.php" class="logout-btn">⏻ Salir</a>
+      <a href="admin/index.php?salir_modo_prueba=1" class="icon-btn trial-exit-btn" title="Salir del modo prueba" aria-label="Salir del modo prueba">↩</a>
     <?php endif; ?>
+    <a href="logout.php" class="icon-btn logout-btn" title="Cerrar sesión" aria-label="Cerrar sesión">⏻</a>
   </div>
 </div>
 
-<div class="top-workspace">
-  <div class="top-workspace-row">
-    <?php if(count($temasAlumno) >= 1): ?>
-    <!-- SELECTOR DE TEMAS (solo sin 3D: en la ciudad cada módulo es un edificio) -->
-    <div class="topic-strip solo-2d" aria-label="Temas disponibles">
-    <?php foreach($temasAlumno as $t):
-      $isActiveT = $t['id'] == $temaActivoId;
-      $lecsDeT = array_filter($todasLecciones, fn($l) => in_array($l['unidad_id']??-1,
-        array_column(array_filter($unidades, fn($u)=>($u['tema_id']??0)==$t['id']),'id')));
-      $compT  = count(array_filter($lecsDeT, fn($l)=>($l['completado']??false)));
-      $totalT = count($lecsDeT);
-    ?>
-    <a href="?tema=<?= $t['id'] ?>" class="topic-link <?= $isActiveT ? 'active' : '' ?>">
-      <span class="topic-link-icon"><?= $t['icono'] ?></span>
-      <?= htmlspecialchars($t['titulo']) ?>
-      <?php if($totalT > 0): ?>
-      <span class="topic-count"><?= $compT ?>/<?= $totalT ?></span>
-      <?php endif; ?>
-    </a>
-    <?php endforeach; ?>
-    </div>
-    <?php else: ?>
-    <div></div>
+<?php if(count($temasAlumno) >= 1): ?>
+<!-- SELECTOR DE TEMAS (solo sin 3D: en la ciudad cada módulo es un edificio) -->
+<div class="top-workspace solo-2d">
+  <div class="topic-strip" aria-label="Temas disponibles">
+  <?php foreach($temasAlumno as $t):
+    $isActiveT = $t['id'] == $temaActivoId;
+    $lecsDeT = array_filter($todasLecciones, fn($l) => in_array($l['unidad_id']??-1,
+      array_column(array_filter($unidades, fn($u)=>($u['tema_id']??0)==$t['id']),'id')));
+    $compT  = count(array_filter($lecsDeT, fn($l)=>($l['completado']??false)));
+    $totalT = count($lecsDeT);
+  ?>
+  <a href="?tema=<?= $t['id'] ?>" class="topic-link <?= $isActiveT ? 'active' : '' ?>">
+    <span class="topic-link-icon"><?= $t['icono'] ?></span>
+    <?= htmlspecialchars($t['titulo']) ?>
+    <?php if($totalT > 0): ?>
+    <span class="topic-count"><?= $compT ?>/<?= $totalT ?></span>
     <?php endif; ?>
-
-    <!-- NAV TABS -->
-    <div class="nav-tabs" role="tablist" aria-label="Secciones principales">
-      <button id="tab-centro" type="button" class="ntab active solo-3d" role="tab" aria-controls="panel-centro" aria-selected="true" onclick="showPanel('centro', this)">🏙️ Ciudad</button>
-      <button id="tab-mapa" type="button" class="ntab solo-2d" role="tab" aria-controls="panel-mapa" aria-selected="false" onclick="showPanel('mapa', this)">🗺️ Mapa</button>
-      <button id="tab-ranking" type="button" class="ntab" role="tab" aria-controls="panel-ranking" aria-selected="false" onclick="showPanel('ranking', this)">🏆 Ranking</button>
-      <button id="tab-logros" type="button" class="ntab" role="tab" aria-controls="panel-logros" aria-selected="false" onclick="showPanel('logros', this)">🎖️ Logros</button>
-    </div>
-  </div>
-
-  <!-- XP BAR -->
-  <div class="xp-bar-wrap" aria-label="Barra de progreso de nivel">
-    <div class="xp-bar-labels">
-      <span>Nivel <?= $alumno['nivel'] ?></span>
-      <span><?= $xpAcumulado ?> / <?= $xpNivelActual ?> XP</span>
-      <span>Nivel <?= $alumno['nivel']+1 ?></span>
-    </div>
-    <div class="xp-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $pctNivel ?>" aria-label="Progreso hacia el siguiente nivel">
-      <div class="xp-bar-fill" style="width:0%"></div>
-    </div>
+  </a>
+  <?php endforeach; ?>
   </div>
 </div>
+<?php endif; ?>
 
 <!-- PANEL: MAPA -->
-<div class="panel" id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa">
+<div class="panel" id="panel-mapa">
   <div class="map-path">
     <svg class="mission-route-svg" id="mission-route-svg" aria-hidden="true">
       <defs>
@@ -844,7 +819,7 @@ html:not(.con-3d) .solo-3d{display:none!important;}
 </div>
 
 <!-- PANEL: CIUDAD 3D (se arma con assets/js/ciudad3d.js) -->
-<div class="panel active" id="panel-centro" role="tabpanel" aria-labelledby="tab-centro">
+<div class="panel active" id="panel-centro">
   <div id="centro3d" class="centro3d" tabindex="-1">
     <div class="c3d-cargando" id="c3d-cargando">🏗️ Armando la ciudad…</div>
   </div>
@@ -853,6 +828,7 @@ html:not(.con-3d) .solo-3d{display:none!important;}
 <?php
 $hechasQ = $pdo->prepare("SELECT COUNT(*) FROM eq_progreso WHERE alumno_id=? AND completado=1");
 $hechasQ->execute([(int)($alumno['id'] ?? 0)]);
+$todosLogros = db()->query("SELECT * FROM eq_logros WHERE activo=1 ORDER BY xp_bonus")->fetchAll();
 ?>
 <script type="application/json" id="centro3d-datos"><?= json_encode([
     'temas' => mundo_ciudad($pdo, $alumno, $temasAlumno, $cursoTieneTemasConfigurados, (bool)$modoPrueba),
@@ -861,12 +837,19 @@ $hechasQ->execute([(int)($alumno['id'] ?? 0)]);
         'hechas' => (int)$hechasQ->fetchColumn(),
         'xp' => (int)($alumno['xp'] ?? 0),
     ],
+    'logros' => array_map(fn($lg) => [
+        'icono' => (string)$lg['icono'],
+        'nombre' => (string)$lg['nombre'],
+        'obtenido' => in_array($lg['clave'], $misLogroIds, true),
+    ], $todosLogros),
+    'alumnoId' => (int)($alumno['id'] ?? 0),
     'csrf' => csrf_token(),
     'modoPrueba' => (bool)$modoPrueba,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 
 <!-- PANEL: RANKING -->
-<div class="panel" id="panel-ranking" role="tabpanel" aria-labelledby="tab-ranking">
+<div class="panel" id="panel-ranking">
+  <button type="button" class="volver-btn" onclick="volverInicio()"><span class="solo-3d">← Volver a la ciudad</span><span class="solo-2d">← Volver al mapa</span></button>
   <div class="section-title">🏆 Ranking</div>
   <div style="display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;">
     <button class="rank-tab active" id="rtab-curso" onclick="switchRanking('curso')">🎓 Mi curso</button>
@@ -877,11 +860,11 @@ $hechasQ->execute([(int)($alumno['id'] ?? 0)]);
 </div>
 
 <!-- PANEL: LOGROS -->
-<div class="panel" id="panel-logros" role="tabpanel" aria-labelledby="tab-logros">
+<div class="panel" id="panel-logros">
+  <button type="button" class="volver-btn" onclick="volverInicio()"><span class="solo-3d">← Volver a la ciudad</span><span class="solo-2d">← Volver al mapa</span></button>
   <div class="section-title">🎖️ Logros desbloqueados (<?= count($misLogros) ?>)</div>
   <div class="logros-grid">
     <?php
-    $todosLogros = db()->query("SELECT * FROM eq_logros WHERE activo=1 ORDER BY xp_bonus")->fetchAll();
     foreach ($todosLogros as $lg):
       $obtenido = in_array($lg['clave'], $misLogroIds);
     ?>
@@ -1378,17 +1361,22 @@ window.addEventListener('load', drawMissionRoute);
 window.addEventListener('resize', () => window.requestAnimationFrame(drawMissionRoute));
 
 // Panel nav — pasamos el elemento clickeado directamente
-function showPanel(id, el) {
+function showPanel(id) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.ntab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
   document.getElementById('panel-' + id).classList.add('active');
-  if (el) {
-    el.classList.add('active');
-    el.setAttribute('aria-selected','true');
-  }
+  if (id !== 'centro' && id !== 'mapa') window.scrollTo({ top: 0 });
   if (id === 'ranking') setTimeout(() => loadRanking(rankingActual), 50);
   if (id === 'mapa') requestAnimationFrame(drawMissionRoute);
   document.dispatchEvent(new CustomEvent('eq:panel', { detail: id }));
+}
+
+// Inicio: la ciudad 3D (o el mapa clásico si no hay 3D)
+function volverInicio() {
+  showPanel(document.documentElement.classList.contains('con-3d') ? 'centro' : 'mapa');
+}
+function abrirLogros() {
+  if (document.pointerLockElement) document.exitPointerLock();
+  showPanel('logros');
 }
 
 // Modal via data-attributes (evita problemas con comillas en títulos)
@@ -1489,7 +1477,7 @@ function showToastBonus(xp) {
 }
 function actualizarXP(data) {
   document.querySelector('.pill.xp').textContent = '⭐ ' + Number(data.xp_total).toLocaleString() + ' XP';
-  document.querySelector('.pill.nivel').textContent = 'Nv ' + data.nivel;
+  document.querySelector('.nivel').textContent = 'Nv ' + data.nivel;
   document.querySelector('.pill.racha').textContent = '🔥 ' + data.racha + ' sem';
   const progress = document.querySelector('.xp-bar-track');
   if (progress) {
@@ -1509,7 +1497,7 @@ setTimeout(() => {
 (function () {
   function usarMapa() {
     document.documentElement.classList.remove('con-3d');
-    showPanel('mapa', document.getElementById('tab-mapa'));
+    showPanel('mapa');
   }
   document.addEventListener('eq:sin3d', usarMapa);
   if (!document.documentElement.classList.contains('con-3d')) { usarMapa(); return; }

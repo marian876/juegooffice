@@ -670,6 +670,93 @@ function iniciar(raiz, datos) {
     };
   }
 
+  const AVATARES = ['', '🦊', '🐼', '🦁', '🐸', '🐧', '🦄', '🐺', '🤖', '👾', '🎮'];
+  function dibujarRanking(ctx, w, h, datosRank) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#283593'); g.addColorStop(1, '#4527a0');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd54f'; ctx.textAlign = 'center';
+    ctx.font = `900 ${h * 0.085}px ${FUENTE}`;
+    ctx.fillText('🏆 Ranking del curso', w / 2, h * 0.08);
+    if (!datosRank) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = `800 ${h * 0.05}px ${FUENTE}`;
+      ctx.fillText('Cargando…', w / 2, h * 0.5);
+      return;
+    }
+    const top = (datosRank.top5 || []).map((a, i) => [a, i + 1]);
+    const yoId = datos.alumnoId;
+    if (datosRank.yo && !top.some(([a]) => a.id == yoId)) top.push(null, [datosRank.yo, datosRank.yo.posicion]);
+    if (!top.length) {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = `800 ${h * 0.05}px ${FUENTE}`;
+      ctx.fillText('Todavía no hay puntajes', w / 2, h * 0.5);
+      return;
+    }
+    const y0 = h * 0.17, alto = (h * 0.76) / Math.max(5, top.length);
+    top.forEach((fila, i) => {
+      const y = y0 + i * alto;
+      if (!fila) { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.textAlign = 'center'; ctx.font = `900 ${alto * 0.4}px ${FUENTE}`; ctx.fillText('• • •', w / 2, y + alto / 2); return; }
+      const [a, pos] = fila;
+      const yo = a.id == yoId;
+      redondeado(ctx, w * 0.04, y + alto * 0.08, w * 0.92, alto * 0.84, alto * 0.25);
+      ctx.fillStyle = yo ? 'rgba(255,213,79,0.32)' : 'rgba(255,255,255,0.1)'; ctx.fill();
+      if (yo) { ctx.lineWidth = 4; ctx.strokeStyle = '#ffd54f'; ctx.stroke(); }
+      const cy = y + alto / 2;
+      ctx.textAlign = 'center';
+      ctx.font = `${alto * 0.5}px ${EMOJI}`;
+      ctx.fillStyle = '#fff';
+      ctx.fillText(pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : '', w * 0.1, cy);
+      if (pos > 3) { ctx.font = `900 ${alto * 0.36}px ${FUENTE}`; ctx.fillText('#' + pos, w * 0.1, cy); }
+      ctx.font = `${alto * 0.5}px ${EMOJI}`;
+      ctx.fillText(a.avatar_custom || AVATARES[a.avatar] || '🦊', w * 0.2, cy);
+      ctx.textAlign = 'left'; ctx.font = `900 ${alto * 0.34}px ${FUENTE}`;
+      ctx.fillText(envolver(ctx, String(a.nombre || '') + (yo ? ' (vos)' : ''), w * 0.42, 1)[0] || '', w * 0.27, cy);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#ffd54f';
+      ctx.fillText('⭐ ' + Number(a.xp || 0).toLocaleString('es'), w * 0.93, cy);
+    });
+  }
+  let ultimaCargaRanking = 0;
+  async function cargarRanking(tablero) {
+    ultimaCargaRanking = performance.now();
+    tableroRanking = tablero;
+    tablero.recargar = () => { if (performance.now() - ultimaCargaRanking > 60000) cargarRanking(tablero); };
+    try {
+      const r = await fetch('api/get_ranking.php?tipo=curso', { credentials: 'same-origin' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d && !d.error) tablero.redibujar((ctx, w, h) => dibujarRanking(ctx, w, h, d));
+    } catch (e) { /* queda «Cargando…» y se reintenta al minuto */ }
+  }
+  let tableroRanking = null;
+  function dibujarVitrina(ctx, w, h, logros, cols, filas) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#ede7f6'); g.addColorStop(1, '#d1c4e9');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    if (!logros.length) {
+      ctx.fillStyle = '#5e35b1'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `800 ${h * 0.07}px ${FUENTE}`; ctx.fillText('Todavía no hay logros configurados', w / 2, h / 2);
+      return;
+    }
+    const cw = w / cols, ch = h / filas;
+    logros.slice(0, cols * filas).forEach((l, i) => {
+      const cx = (i % cols) * cw + cw / 2, cy = Math.floor(i / cols) * ch;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (l.obtenido) {
+        const r = ctx.createRadialGradient(cx, cy + ch * 0.36, 4, cx, cy + ch * 0.36, ch * 0.36);
+        r.addColorStop(0, 'rgba(255,236,179,0.95)'); r.addColorStop(1, 'rgba(255,236,179,0)');
+        ctx.fillStyle = r; ctx.fillRect(cx - cw / 2, cy, cw, ch);
+      }
+      ctx.globalAlpha = l.obtenido ? 1 : 0.28;
+      ctx.font = `${ch * 0.38}px ${EMOJI}`;
+      ctx.fillStyle = '#000';
+      ctx.fillText(l.obtenido ? (l.icono || '🏅') : '🔒', cx, cy + ch * 0.36);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = l.obtenido ? '#311b92' : 'rgba(69,39,160,0.5)';
+      ctx.font = `900 ${Math.min(ch * 0.13, 40)}px ${FUENTE}`;
+      envolver(ctx, l.obtenido ? l.nombre : '???', cw * 0.92, 2).forEach((t, k, arr) => ctx.fillText(t, cx, cy + ch * (arr.length > 1 ? 0.66 + k * 0.14 : 0.7)));
+    });
+  }
+
   function crearCiudad() {
     const escena = new THREE.Scene();
     escena.background = new THREE.Color('#bfe3ff');
@@ -732,13 +819,93 @@ function iniciar(raiz, datos) {
     animados.add(chorro); animados.add(agua);
     solido(-3.1, Z_PLAZA - 3.1, 3.1, Z_PLAZA + 3.1);
     // Bancos, canteros y faroles de la plaza
-    banco(-6.5, Z_PLAZA, Math.PI / 2); banco(6.5, Z_PLAZA, -Math.PI / 2); banco(0, Z_PLAZA + 6.5, Math.PI);
+    banco(0, Z_PLAZA + 6.5, Math.PI);
     [[-7.5, Z_PLAZA - 6], [7.5, Z_PLAZA - 6], [-7.5, Z_PLAZA + 6], [7.5, Z_PLAZA + 6]].forEach(([x, z]) => farol(x, z));
-    [[-9, Z_PLAZA + 9, '#f06292'], [9, Z_PLAZA + 9, '#ffb74d'], [-12, Z_PLAZA, '#ba68c8'], [12, Z_PLAZA, '#4fc3f7']].forEach(([x, z, c]) => {
+    [[-9, Z_PLAZA + 9, '#f06292'], [9, Z_PLAZA + 9, '#ffb74d']].forEach(([x, z, c]) => {
       caja(2.2, 0.45, 2.2, 0.2, '#ffffff', x, 0.22, z);
       for (let k = 0; k < 5; k++) esfera(0.32, c, x - 0.6 + (k % 3) * 0.6, 0.62, z - 0.4 + Math.floor(k / 3) * 0.8, null, { roughness: 0.6 }, 10);
       solido(x - 1.1, z - 1.1, x + 1.1, z + 1.1);
     });
+
+    // ── Cartel del ranking (lado oeste de la plaza, mirando a la fuente) ──
+    const X_RANK = -10, X_VITRINA = 10;
+    {
+      const g = new THREE.Group();
+      for (const x of [-2.75, 2.75]) caja(0.3, 5.2, 0.3, 0.1, '#5c6bc0', x, 2.6, -0.1, g);
+      caja(6.2, 0.35, 0.8, 0.15, '#ffb300', 0, 5.35, 0, g);
+      caja(5.9, 0.3, 0.5, 0.1, '#5c6bc0', 0, 0.9, -0.05, g);
+      g.position.set(X_RANK, 0, Z_PLAZA); g.rotation.y = Math.PI / 2;
+      escena.add(g);
+      const tablero = cartel(5.2, 3.6, (ctx, w, h) => dibujarRanking(ctx, w, h, null), 0, 3.05, 0.12, 0, g);
+      solido(X_RANK - 0.4, Z_PLAZA - 3.1, X_RANK + 0.4, Z_PLAZA + 3.1);
+      const frente = new THREE.Vector3(1, 0, 0);
+      puntos.push({
+        tipo: 'info', titulo: '🏆 Ranking del curso', verbo: 'ver el ranking completo (curso, promoción y colegio)', estado: 'info',
+        uso: new THREE.Vector3(X_RANK, 0, Z_PLAZA).addScaledVector(frente, 2.4), frente, area: null, alcance: 2.8,
+        accion: () => { if (document.pointerLockElement) document.exitPointerLock(); if (window.showPanel) window.showPanel('ranking'); },
+      });
+      cargarRanking(tablero);
+    }
+    // ── Vitrina personal de logros (lado este, frente al ranking) ──
+    let trofeo = null;
+    {
+      const logros = Array.isArray(datos.logros) ? datos.logros : [];
+      const obtenidos = logros.filter((l) => l.obtenido).length;
+      const g = new THREE.Group();
+      caja(5.0, 0.9, 1.2, 0.2, '#ffffff', 0, 0.45, 0, g);
+      caja(5.0, 0.25, 1.2, 0.1, '#7e57c2', 0, 3.75, 0, g);
+      for (const x of [-2.4, 2.4]) caja(0.2, 2.9, 1.2, 0.08, '#ffffff', x, 2.3, 0, g);
+      // Fondo con las insignias (canvas) y estantes de vidrio alineados a las filas
+      const cols = logros.length > 12 ? 5 : 4;
+      const filas = Math.max(1, Math.min(3, Math.ceil(logros.length / cols)));
+      const fondo = texturaCanvas(1024, 600, (ctx, w, h) => dibujarVitrina(ctx, w, h, logros, cols, filas));
+      const plano = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.7), new THREE.MeshBasicMaterial({ map: fondo, toneMapped: false }));
+      plano.position.set(0, 2.3, -0.45);
+      g.add(plano);
+      for (let f = 1; f <= filas; f++) {
+        const yEst = 0.95 + (2.7 / filas) * (filas - f) + 0.04;
+        caja(4.6, 0.05, 0.9, 0.02, '#e1f5fe', 0, yEst, -0.05, g, { transparent: true, opacity: 0.7 });
+      }
+      const vidrio = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.85), new THREE.MeshStandardMaterial({ color: '#e0f7ff', transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.1, depthWrite: false }));
+      vidrio.position.set(0, 2.3, 0.58);
+      g.add(vidrio);
+      const brillo = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 2.6), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false }));
+      brillo.position.set(-1.4, 2.35, 0.59); brillo.rotation.z = 0.3;
+      g.add(brillo);
+      cartel(4.2, 0.75, (ctx, w, h) => {
+        const gr = ctx.createLinearGradient(0, 0, w, 0);
+        gr.addColorStop(0, '#7e57c2'); gr.addColorStop(1, '#ec407a');
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `900 ${h * 0.42}px ${FUENTE}`;
+        ctx.fillText('🎖️ Mi vitrina · ' + obtenidos + '/' + logros.length + ' logros', w / 2, h * 0.53);
+      }, 0, 4.4, 0.1, 0, g);
+      // Trofeo dorado que gira arriba si ya tiene algún logro
+      if (obtenidos > 0) {
+        trofeo = new THREE.Group();
+        const oro = { color: '#ffca28', metalness: 0.55, roughness: 0.25, emissive: '#ff8f00', emissiveIntensity: 0.25 };
+        cilindro(0.32, 0.42, 0.12, '#ffca28', 0, 0, 0, trofeo, oro, 20);
+        cilindro(0.06, 0.06, 0.4, '#ffca28', 0, 0.25, 0, trofeo, oro, 10);
+        cilindro(0.42, 0.15, 0.55, '#ffca28', 0, 0.72, 0, trofeo, oro, 22);
+        for (const x of [-0.45, 0.45]) {
+          const asa = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.04, 8, 16), mat('#ffca28', oro));
+          asa.position.set(x, 0.75, 0); asa.rotation.y = Math.PI / 2; trofeo.add(asa);
+        }
+        trofeo.position.set(0, 4.95, 0);
+        g.add(trofeo);
+        animados.add(trofeo);
+      }
+      g.position.set(X_VITRINA, 0, Z_PLAZA); g.rotation.y = -Math.PI / 2;
+      escena.add(g);
+      animados.add(vidrio); animados.add(brillo);
+      solido(X_VITRINA - 0.7, Z_PLAZA - 2.6, X_VITRINA + 0.7, Z_PLAZA + 2.6);
+      const frente = new THREE.Vector3(-1, 0, 0);
+      puntos.push({
+        tipo: 'info', titulo: '🎖️ Mi vitrina de logros', verbo: 'ver el detalle de tus logros', estado: 'info',
+        uso: new THREE.Vector3(X_VITRINA, 0, Z_PLAZA).addScaledVector(frente, 2.6), frente, area: null, alcance: 2.8,
+        accion: () => { if (window.abrirLogros) window.abrirLogros(); },
+      });
+    }
 
     // Arco de bienvenida sobre la avenida
     for (const lado of [-1, 1]) {
@@ -817,7 +984,7 @@ function iniciar(raiz, datos) {
     });
     for (let z = Z_ARCO - 4; z > zFin + 4; z -= 7) {
       for (const lado of [-1, 1]) {
-        const cercaDePuerta = puntos.some((p) => Math.abs(p.uso.z - z) < 3.5 && Math.sign(p.uso.x) === lado);
+        const cercaDePuerta = puntos.some((p) => p.tipo === 'puerta' && Math.abs(p.uso.z - z) < 3.5 && Math.sign(p.uso.x) === lado);
         if (cercaDePuerta) continue;
         if (Math.round(z) % 2 === 0) farol(lado * (AV + 0.6), z); else arbol(lado * (AV + VEREDA - 0.9), z, 0.85);
       }
@@ -846,7 +1013,7 @@ function iniciar(raiz, datos) {
     for (let x = -xBorde + 4; x < xBorde - 3; x += 8) if (Math.abs(x) > 4) arbol(x, zFin + 2, 1.2, '#66bb6a');
 
     fusionar(escena, animados);
-    const puertas = puntos;
+    const puertas = puntos.filter((p) => p.tipo === 'puerta');
     return {
       id: 'ciudad', titulo: '🏙️ Ciudad de la Informática', escena, solidos: B.solidos, puntos, sol, leds: null,
       pasillo: AV, escalaMapa: 1.3,
@@ -869,6 +1036,7 @@ function iniciar(raiz, datos) {
         });
         agua.scale.set(1 + Math.sin(t * 2) * 0.01, 1, 1 + Math.cos(t * 2) * 0.01);
         for (const n of nubes) { n.position.x += 0.012; if (n.position.x > 110) n.position.x = -110; }
+        if (trofeo) { trofeo.rotation.y = t * 0.9; trofeo.position.y = 4.95 + Math.sin(t * 2) * 0.06; }
       },
       actualizarAdentro(zonas) {
         for (const p of puertas) {
@@ -1251,7 +1419,7 @@ function iniciar(raiz, datos) {
     }
     if (!sessionStorage.getItem('eq_ciudad_hola')) {
       try { sessionStorage.setItem('eq_ciudad_hola', '1'); } catch (e) { /* ok */ }
-      mostrarToast('🤖 Bit: ¡Hola! Soy Bit. Cada edificio es un módulo: entrá al que tiene el rombo naranja. Si te perdés, tocá «Pista».', 6);
+      mostrarToast('🤖 Bit: ¡Hola! Soy Bit. Cada edificio es un módulo: entrá al que tiene el rombo naranja. En la plaza están el ranking y tu vitrina de logros. Si te perdés, tocá «Pista».', 7);
     }
   });
   const toques = {};
@@ -1403,11 +1571,14 @@ function iniciar(raiz, datos) {
         avisoTitulo.textContent = (p.estado === 'bloqueada' ? '🔒 ' : '🏢 ') + p.titulo;
         avisoSub.textContent = p.estado === 'bloqueada' ? 'Este módulo todavía no está abierto para tu curso'
           : accion + 'entrar · ✅ ' + p.tema.hechas + '/' + p.tema.total + (p.adentro ? ' · 👥 ' + p.adentro + ' adentro' : '');
+      } else if (p.tipo === 'info') {
+        avisoTitulo.textContent = p.titulo;
+        avisoSub.textContent = accion + p.verbo;
       } else {
         avisoTitulo.textContent = '🏙️ ' + p.titulo;
         avisoSub.textContent = accion + 'volver a la ciudad';
       }
-      aviso.className = 'c3d-aviso on ' + (p.estado === 'puerta' ? 'disponible' : p.estado);
+      aviso.className = 'c3d-aviso on ' + (p.estado === 'puerta' || p.estado === 'info' ? 'disponible' : p.estado);
       btnUsar.classList.toggle('on', p.estado !== 'bloqueada');
     } else {
       aviso.className = 'c3d-aviso';
@@ -1431,6 +1602,7 @@ function iniciar(raiz, datos) {
     clic.classList.toggle('on', !activo() && !cambiando);
     dibujarMinimapa(obj);
     enviarPresencia(false);
+    if (Z.id === 'ciudad' && tableroRanking && tableroRanking.recargar) tableroRanking.recargar();
 
     renderer.render(Z.escena, camara);
     bucle = requestAnimationFrame(paso);
@@ -1455,7 +1627,7 @@ function iniciar(raiz, datos) {
     }
     for (const p of Z.puntos) {
       const [x, z] = aMapa(p.uso.x, p.uso.z);
-      mctx.fillStyle = p.estado === 'completa' ? '#2e7d32' : p.estado === 'disponible' ? '#ff9100' : p.estado === 'puerta' ? '#1565c0' : '#78909c';
+      mctx.fillStyle = p.estado === 'completa' ? '#2e7d32' : p.estado === 'disponible' ? '#ff9100' : p.estado === 'puerta' ? '#1565c0' : p.estado === 'info' ? '#8e24aa' : '#78909c';
       mctx.beginPath(); mctx.arc(x, z, p === obj ? 5 : 3.2, 0, Math.PI * 2); mctx.fill();
     }
     mctx.fillStyle = '#ab47bc';
