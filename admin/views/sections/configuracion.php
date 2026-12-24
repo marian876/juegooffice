@@ -82,4 +82,29 @@
     </form>
   </div>
 
+  <?php if (admin_es_administrador()): $gapiClave = gapi_clave($pdo); ?>
+  <div class="form-card">
+    <h3>🔗 Conexión con GAPI</h3>
+    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:18px;">
+      Con estos datos GAPI trae los puntajes de las lecciones. Copialos en GAPI → Sistema → Datos del sistema.
+    </p>
+    <?php if ($gapiClave !== ''): ?>
+    <div class="field" style="margin-bottom:14px;">
+      <label>Dirección</label>
+      <input type="text" readonly onclick="this.select()" value="<?= htmlspecialchars(SITE_URL . '/api/gapi.php') ?>">
+    </div>
+    <div class="field" style="margin-bottom:14px;">
+      <label>Clave</label>
+      <input type="text" readonly onclick="this.select()" value="<?= htmlspecialchars($gapiClave) ?>">
+    </div>
+    <?php endif; ?>
+    <form method="POST"<?= $gapiClave !== '' ? ' onsubmit="return confirm(\'¿Crear una clave nueva? GAPI deja de traer puntajes hasta que pegues la nueva allí.\')"' : '' ?>>
+      <?= csrf_field() ?>
+      <input type="hidden" name="accion" value="generar_clave_gapi">
+      <input type="hidden" name="_sec" value="configuracion">
+      <button class="btn <?= $gapiClave !== '' ? 'secondary' : 'primary' ?>" type="submit"><?= $gapiClave !== '' ? 'Crear una clave nueva' : 'Crear clave' ?></button>
+    </form>
+  </div>
+  <?php endif; ?>
+
 </div>

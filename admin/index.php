@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../api/config.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/models/admin_data.php';
+require_once __DIR__ . '/models/gapi.php';
 require_once __DIR__ . '/router.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/AdminController.php';
