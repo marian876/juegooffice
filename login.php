@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/api/config.php';
+require_once __DIR__ . '/api/edumeg.php';
 require_once __DIR__ . '/admin/helpers.php';
 
 // Dominios permitidos sin aprobación
@@ -135,8 +136,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = db()->prepare("SELECT * FROM eq_alumnos WHERE email=? LIMIT 1");
             $stmt->execute([$identificador]);
             $alumno = $stmt->fetch();
+            $claveOk = $alumno && password_verify($password, $alumno['password_hash']);
+            $aviso = null;
 
-            if (!$alumno || !password_verify($password, $alumno['password_hash'])) {
+            // No es la contraseña de este sitio: puede ser la de su cuenta de EduMeg (solo alumnos).
+            if (!$claveOk && (!$alumno || ($alumno['rol'] ?? 'alumno') === 'alumno')) {
+                $edumeg = edumeg_comprobar($identificador, $password);
+                $aviso = $edumeg['aviso'];
+                if ($edumeg['alumno']) {
+                    $claveOk = true;
+                    if (!$alumno) {
+                        $cursoId = edumeg_curso($edumeg['alumno'], db()->query("SELECT id, nombre FROM eq_cursos WHERE activo=1 AND matriculacion=1")->fetchAll());
+                        if ($cursoId && dominioPermitido($identificador)) {
+                            [$nombre_pila, $apellido] = edumeg_nombre($edumeg['alumno']);
+                            // La contraseña queda en EduMeg: acá se guarda una al azar que nadie conoce.
+                            db()->prepare("INSERT INTO eq_alumnos (nombre, nombre_pila, apellido, email, password_hash, avatar, curso_id, aprobado) VALUES (?,?,?,?,?,1,?,1)")
+                                ->execute([trim($nombre_pila . ' ' . $apellido), $nombre_pila, $apellido, $identificador, password_hash(bin2hex(random_bytes(20)), PASSWORD_DEFAULT), $cursoId]);
+                            $stmt->execute([$identificador]);
+                            $alumno = $stmt->fetch();
+                        } else {
+                            $aviso = 'Tu curso de EduMeg no está habilitado en este sitio. Pedí ayuda a tu docente.';
+                        }
+                    }
+                }
+            }
+
+            if ($aviso !== null) {
+                $error = $aviso;
+            } elseif (!$claveOk) {
                 // Mismo mensaje en ambos casos: no revelar qué correos están registrados.
                 auth_rate_limit_register_failure('login', $identificador);
                 $error = 'Correo o contraseña incorrectos.';
