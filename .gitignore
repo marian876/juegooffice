@@ -12,3 +12,6 @@ assets/img/backgrounds/*
 # Informe de revisión de seguridad: describe problemas aún abiertos.
 # No publicarlo en un repositorio público.
 REVISION_CODIGO.md
+
+# Clave de la conexión con EduMeg
+edumeg.local.php
