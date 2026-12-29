@@ -189,3 +189,10 @@ NOTAS DE MANTENIMIENTO
 ============================================================
   Desarrollado para Comercial Guaraní S.A. | Excel 2019
 ============================================================
+
+CONEXIÓN CON GAPI (planilla de notas)
+-------------------------------------
+Panel → Configuración → «Conexión con GAPI» (solo administradores) → Crear clave.
+Copiá la dirección y la clave en GAPI → Sistema → Datos del sistema. GAPI lee el mejor
+puntaje de cada lección y de cada unidad completa (api/gapi.php, solo lectura); reconoce
+a los alumnos por el correo. La clave se guarda en la tabla eq_ajustes, que se crea sola.

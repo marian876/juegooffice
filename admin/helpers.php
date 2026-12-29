@@ -136,6 +136,7 @@ function admin_seccion_de_accion(string $accion): ?string
         'editar_periodo'           => 'reportes',
         'eliminar_periodo'         => 'reportes',
         'guardar_fondos_mapa'      => 'configuracion',
+        'generar_clave_gapi'       => 'configuracion',
         'desbloquear_captura'      => 'desbloqueos',
         'aprobar_alumno'           => 'pendientes',
         'rechazar_alumno'          => 'pendientes',

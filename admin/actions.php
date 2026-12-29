@@ -516,6 +516,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    if ($accion === 'generar_clave_gapi') {
+        if (admin_es_administrador()) {
+            gapi_generar_clave($pdo);
+            $msg = '✅ Clave creada. Copiala en GAPI → Sistema → Datos del sistema.';
+        } else { $msg = '⚠️ Solo un administrador puede crear la clave de GAPI.'; $msgTipo = 'warn'; }
+    }
+
     // PRG: redirect after POST to avoid form resubmit on refresh
     if ($msg) {
         $sec = $_POST['_sec'] ?? $redirectSec;
